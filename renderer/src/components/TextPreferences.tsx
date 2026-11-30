@@ -2,9 +2,16 @@
 
 import { useState } from 'react';
 import './TextPreferences.css';
+import { BingoEngine } from '../../../host/BingoEngine';
 
 // Fonts the host can pick. Inter and Outfit are bundled with the app (assets/fonts)
 const FONTS = ['Inter', 'Outfit', 'Arial', 'Georgia', 'Impact'];
+
+// Example song for the preview. Scrambled once when the file loads, so it doesn't reshuffle on every redraw
+const SAMPLE_SONG = 'Rockabye';
+const SAMPLE_ARTIST = 'Clean Bandit';
+const SCRAMBLED_SONG = BingoEngine.scrambleText(SAMPLE_SONG);
+const SCRAMBLED_ARTIST = BingoEngine.scrambleText(SAMPLE_ARTIST);
 
 interface TextPreferencesProps {
   onClose: () => void; // runs when the host clicks Close
@@ -16,7 +23,16 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
   const [textColor, setTextColor] = useState('#ffffff');
   const [backgroundColor, setBackgroundColor] = useState('#000000');
   const [fontFamily, setFontFamily] = useState('Inter');
+  const [showSong, setShowSong] = useState(true);
+  const [showArtist, setShowArtist] = useState(false);
+  const [scramble, setScramble] = useState(true);
 
+  // Build the preview text from the checkboxes
+  const parts: string[] = [];
+  if (showSong) parts.push(scramble ? SCRAMBLED_SONG : SAMPLE_SONG);
+  if (showArtist) parts.push(scramble ? SCRAMBLED_ARTIST : SAMPLE_ARTIST);
+  const previewText = parts.length > 0 ? parts.join(' - ') : '(nothing shown)';
+  
   return (
     <div className="prefs-overlay">
       <div className="prefs-box">
@@ -31,7 +47,7 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
             fontFamily: `${fontFamily}, sans-serif`,
           }}
         >
-          ycaoekbR
+          {previewText}
         </div>
         <label className="prefs-row">
           Font size: {fontSize}px
@@ -64,6 +80,18 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
               <option key={font} value={font}>{font}</option>
             ))}
           </select>
+        </label>
+        <label className="prefs-row">
+          Show song title
+          <input type="checkbox" checked={showSong} onChange={(e) => setShowSong(e.target.checked)}/>
+        </label>
+        <label className="prefs-row">
+          Show artist
+          <input type="checkbox" checked={showArtist} onChange={(e) => setShowArtist(e.target.checked)}/>
+        </label>
+        <label className="prefs-row">
+          Scramble title on TV
+          <input type="checkbox" checked={scramble} onChange={(e) => setScramble(e.target.checked)}/>
         </label>
         <button className="btn" onClick={onClose}>Close</button>
       </div>
