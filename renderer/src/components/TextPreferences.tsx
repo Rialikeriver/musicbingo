@@ -13,25 +13,53 @@ const SAMPLE_ARTIST = 'Clean Bandit';
 const SCRAMBLED_SONG = BingoEngine.scrambleText(SAMPLE_SONG);
 const SCRAMBLED_ARTIST = BingoEngine.scrambleText(SAMPLE_ARTIST);
 
+// Starting values for every setting. used when the pop-up opens and by Reset.
+const DEFAULTS = {
+  fontSize: 64,
+  textColor: '#ffffff',
+  backgroundColor: '#000000',
+  fontFamily:'Inter',
+  showSong: true,
+  showArtist: false,
+  scramble: true,
+  delaySeconds: 0,
+  noBingoMessage: 'Sorry, There Is No Bingo Here',
+};
+
 interface TextPreferencesProps {
   onClose: () => void; // runs when the host clicks Close
 }
 
 export default function TextPreferences({ onClose }: TextPreferencesProps) {
-  // Each setting is its own piece of state. Defaults match the current TV title bar.
-  const [fontSize, setFontSize] = useState(64);
-  const [textColor, setTextColor] = useState('#ffffff');
-  const [backgroundColor, setBackgroundColor] = useState('#000000');
-  const [fontFamily, setFontFamily] = useState('Inter');
-  const [showSong, setShowSong] = useState(true);
-  const [showArtist, setShowArtist] = useState(false);
-  const [scramble, setScramble] = useState(true);
+  // One piece of state per setting, starting from DEFAULTS
+  const [fontSize, setFontSize] = useState(DEFAULTS.fontSize);
+  const [textColor, setTextColor] = useState(DEFAULTS.textColor);
+  const [backgroundColor, setBackgroundColor] = useState(DEFAULTS.backgroundColor);
+  const [fontFamily, setFontFamily] = useState(DEFAULTS.fontFamily);
+  const [showSong, setShowSong] = useState(DEFAULTS.showSong);
+  const [showArtist, setShowArtist] = useState(DEFAULTS.showArtist);
+  const [scramble, setScramble] = useState(DEFAULTS.scramble);
+  const [delaySeconds, setDelaySeconds] = useState(DEFAULTS.delaySeconds);
+  const [noBingoMessage, setNoBingoMessage] = useState(DEFAULTS.noBingoMessage);
 
   // Build the preview text from the checkboxes
   const parts: string[] = [];
   if (showSong) parts.push(scramble ? SCRAMBLED_SONG : SAMPLE_SONG);
   if (showArtist) parts.push(scramble ? SCRAMBLED_ARTIST : SAMPLE_ARTIST);
   const previewText = parts.length > 0 ? parts.join(' - ') : '(nothing shown)';
+  
+  // Put every setting back to its default
+  function resetToDefaults(): void {
+    setFontSize(DEFAULTS.fontSize);
+    setTextColor(DEFAULTS.textColor);
+    setBackgroundColor(DEFAULTS.backgroundColor);
+    setFontFamily(DEFAULTS.fontFamily);
+    setShowSong(DEFAULTS.showSong);
+    setShowArtist(DEFAULTS.showArtist);
+    setScramble(DEFAULTS.scramble);
+    setDelaySeconds(DEFAULTS.delaySeconds);
+    setNoBingoMessage(DEFAULTS.noBingoMessage);
+  }
   
   return (
     <div className="prefs-overlay">
@@ -93,7 +121,26 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
           Scramble title on TV
           <input type="checkbox" checked={scramble} onChange={(e) => setScramble(e.target.checked)}/>
         </label>
-        <button className="btn" onClick={onClose}>Close</button>
+        <label>
+          Delay before title appears: {delaySeconds}s
+          <input
+          type="number" min={0} max={30}
+          value={delaySeconds}
+          onChange={(e) => setDelaySeconds(Number(e.target.value))}
+            />
+        </label>
+        <label className="prefs-row">
+          No Bingo message
+          <input
+            type="text"
+            value={noBingoMessage}
+            onChange={(e) => setNoBingoMessage(e.target.value)}
+            />
+        </label>
+        <div className="prefs-row">
+          <button className="btn" onClick={resetToDefaults}>Reset to defaults</button>
+          <button className="btn" onClick={onClose}>Close</button>
+        </div>
       </div>
     </div>
   );
