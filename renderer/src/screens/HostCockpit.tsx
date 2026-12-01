@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Track } from '../../../host/index';
+import CardsPanel from '../components/CardsPanel';
 import { rounds, songs } from '../data/fakeData';
 import { CatalogManager } from '../CatalogManager';
 import { ControlPanel } from '../ControlPanel';
@@ -114,6 +115,7 @@ export default function HostCockpit() {
           >
             {activeView === 'controlPanel' ? '← Back to Cockpit' : 'Control Panel'}
           </button>
+          <CardsPanel />
           <ThemeToggle />
         </div>
       </header>

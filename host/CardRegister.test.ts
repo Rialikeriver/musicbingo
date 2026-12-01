@@ -205,4 +205,76 @@ for (const badSize of [0, 1, 2, 2.5, -3, NaN]) {
 }
 assert.strictEqual(new CardRegister().generate(pool, { count: 1, size: 3 })[0].grid.length, 3);
 
+// ---- Saving and restoring the cards (so printed cards can still be found after a restart) ----
+const sameCards = (a: CardRegister, b: CardRegister): void => assert.deepStrictEqual(a.all(), b.all());
+
+// Default round: 250 cards survive a trip through JSON text exactly
+const original = new CardRegister();
+original.generate(pool);
+const text = JSON.stringify(original.toSaved());
+const copy = new CardRegister();
+copy.restore(JSON.parse(text));
+assert.strictEqual(copy.size(), 250);
+sameCards(original, copy);
+assert.strictEqual(copy.lookup(250)?.cardId, '250');
+assert.strictEqual(copy.lookup('#42')?.grid[2][2].isFreeSpace, true);
+assert.ok(text.length < 400_000, `250 saved cards are ${text.length} characters`);
+
+// Other kinds of cards: no free space, artist text on the squares, other sizes
+for (const options of [{ freeSpace: false }, { displayOption: 'artist' as const }, { size: 3 }, { size: 6 }, { count: 1 }]) {
+  const a = new CardRegister();
+  a.generate(songsOf(40), { count: 20, ...options });
+  const b = new CardRegister();
+  b.restore(JSON.parse(JSON.stringify(a.toSaved())));
+  sameCards(a, b);
+}
+
+// 1000 big cards stay small enough to keep in the app's storage (limit is about 5 MB)
+const bigSongs = Array.from({ length: 60 }, (_, i) => ({
+  id: `track-${i + 1}-0123456789abcdef`,
+  title: `A fairly long song title, number ${i + 1}`,
+  artist: `Artist ${i + 1}`,
+  album: `Album ${i + 1}`,
+}));
+const biggest = new CardRegister();
+biggest.generate(bigSongs, { count: 1000, size: 6 });
+assert.ok(JSON.stringify(biggest.toSaved()).length < 1_500_000);
+
+// Restoring an empty list empties the register; restoring replaces what was there
+const emptied = new CardRegister();
+emptied.generate(pool, { count: 3 });
+emptied.restore({ version: 1, songs: [], cards: [] });
+assert.strictEqual(emptied.size(), 0);
+emptied.restore(original.toSaved());
+assert.strictEqual(emptied.size(), 250);
+
+// Damaged or unexpected data is refused and the register is left as it was
+const savedSource = new CardRegister();
+savedSource.generate(pool, { count: 2 });
+const goodSaved = JSON.parse(JSON.stringify(savedSource.toSaved()));
+const knownSong: string = goodSaved.songs[0][0];
+const damaged: unknown[] = [
+  null, undefined, 42, 'cards', [], {},
+  { ...goodSaved, version: 2 },
+  { ...goodSaved, songs: 'x' },
+  { ...goodSaved, cards: {} },
+  { ...goodSaved, songs: [['only-one-field']] },
+  { ...goodSaved, songs: [['a', 'b', 'c', 5]] },
+  { ...goodSaved, cards: [{ id: 7, rows: goodSaved.cards[0].rows }] },
+  { ...goodSaved, cards: [{ id: '1', rows: [] }] },
+  { ...goodSaved, cards: [{ id: '1', rows: 'x' }] },
+  { ...goodSaved, cards: [{ id: '1', rows: [['s1', 's2'], ['s3']] }] },
+  { ...goodSaved, cards: [{ id: '1', rows: [['no-such-song', null], [null, null]] }] },
+  { ...goodSaved, cards: [{ id: '1', rows: [[[knownSong, 5], null], [null, null]] }] },
+  { ...goodSaved, cards: [goodSaved.cards[0], goodSaved.cards[0]] },
+  { ...goodSaved, cards: [goodSaved.cards[0], { ...goodSaved.cards[1], id: '#1' }] },
+];
+const keeper = new CardRegister();
+keeper.generate(pool, { count: 4 });
+const before = JSON.stringify(keeper.all());
+for (const bad of damaged) {
+  assert.throws(() => keeper.restore(bad));
+  assert.strictEqual(JSON.stringify(keeper.all()), before);
+}
+
 console.log('CardRegister: all tests passed');
