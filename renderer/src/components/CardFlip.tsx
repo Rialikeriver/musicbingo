@@ -11,6 +11,8 @@ interface CardFlipProps {
   lastFlipWait?: number;  // how long the final flip takes, in seconds
   flipWait?: number;      // seconds between dings
   animated?: boolean;     // if false, the flip is instant
+  noBingoMessage?: string; // text on the back when the card isn't a winner
+  noBingoSound?: boolean;  // if false, a card that isn't a winner stays silent
 }
 
 function playDing(pitch: number = 880, delay: number = 0): void {
@@ -32,8 +34,20 @@ function playDing(pitch: number = 880, delay: number = 0): void {
   tone.onended = () => audio.close();     // free the sound system when done
 }
 
+// Winner: 4 quick rising notes (C, E, G, high C), like a short fanfare
+function playWinnerSound(): void {
+  const notes = [523, 659, 784, 1047];
+  notes.forEach((pitch, i) => playDing(pitch, i * 0.15)); // one note every 0.15 seconds
+}
+
+// No Bingo: 2 slow falling notes (G, then low C), lower than the dings
+function playNoBingoSound(): void {
+  playDing(392, 0);
+  playDing(262, 0.4);
+}
+
 // A card that flips over to reveal the result of a bingo check.
-export default function CardFlip({ cardNumber, result, lastFlipWait = 3, flipWait = 1, animated = true }: CardFlipProps) {
+export default function CardFlip({ cardNumber, result, lastFlipWait = 3, flipWait = 1, animated = true, noBingoMessage = 'No Bingo', noBingoSound = true }: CardFlipProps) {
   const [revealed, setRevealed] = useState(false);
   const flipped = revealed && result !== 'checking'; // true if the card is flipped over to show the result
 
@@ -45,8 +59,18 @@ export default function CardFlip({ cardNumber, result, lastFlipWait = 3, flipWai
       return;
     }
 
+    // Play the sound that matches the result
+    function playResultSound(): void {
+      if (result === 'winner') {
+        playWinnerSound();
+      } else if (noBingoSound) {
+        playNoBingoSound();
+      }
+    }
+
     if (!animated) {
       setRevealed(true); // immediately reveal the result if not animated
+      playResultSound(); // no flip to wait for, so play the sound now
       return;
     }
 
@@ -55,9 +79,10 @@ export default function CardFlip({ cardNumber, result, lastFlipWait = 3, flipWai
       timers.push(setTimeout(playDing, i * flipWait * 1000)); // play a ding every flipWait seconds
     }
     timers.push(setTimeout(() => {setRevealed(true);}, 3 * flipWait * 1000)); // wait 3 dings before flipping
+    timers.push(setTimeout(playResultSound, (3 * flipWait + lastFlipWait) * 1000)); // play the result sound once the flip has finished
     
     return () => timers.forEach(clearTimeout); // clean up timers if the component unmounts or result changes
-  }, [result, animated, flipWait]);
+  }, [result, animated, flipWait, lastFlipWait, noBingoSound]);
 
   return (
     <div className="flip">
@@ -69,8 +94,9 @@ export default function CardFlip({ cardNumber, result, lastFlipWait = 3, flipWai
         </div>
 
         {/* Back: revealed when flipped */}
-        <div className={`flip-face flip-back ${result}`}>
-          {result === 'winner' ? 'BINGO!' : 'No Bingo'}
+        {/* textAlign + padding keep a long message centred and off the edges */}
+        <div className={`flip-face flip-back ${result}`} style={{ textAlign: 'center', padding: '0 24px' }}>
+          {result === 'winner' ? 'BINGO!' : noBingoMessage}
         </div>
       </div>
     </div>
