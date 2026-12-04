@@ -2,6 +2,7 @@
 // The parent screen decides the result; this component only shows it.
 
 import { useEffect, useState } from 'react';
+import { strings } from '../strings';
 
 export type CheckResult = 'checking' | 'winner' | 'no-bingo';
 
@@ -47,7 +48,7 @@ function playNoBingoSound(): void {
 }
 
 // A card that flips over to reveal the result of a bingo check.
-export default function CardFlip({ cardNumber, result, lastFlipWait = 3, flipWait = 1, animated = true, noBingoMessage = 'No Bingo', noBingoSound = true }: CardFlipProps) {
+export default function CardFlip({ cardNumber, result, lastFlipWait = 3, flipWait = 1, animated = true, noBingoMessage = strings.cardFlip.noBingo, noBingoSound = true }: CardFlipProps) {
   const [revealed, setRevealed] = useState(false);
   const flipped = revealed && result !== 'checking'; // true if the card is flipped over to show the result
 
@@ -89,14 +90,14 @@ export default function CardFlip({ cardNumber, result, lastFlipWait = 3, flipWai
       <div className={`flip-inner ${flipped ? 'is-flipped' : ''}`} style={{ transitionDuration: `${animated && result !== 'checking' ? lastFlipWait : 0}s` }}>
         {/* Front: shown while checking */}
         <div className="flip-face flip-front">
-          <span className="flip-label">Card #{cardNumber}</span>
-          <span className="flip-sub">Checking…</span>
+          <span className="flip-label">{strings.cardFlip.cardNumber(cardNumber)}</span>
+          <span className="flip-sub">{strings.cardFlip.checking}</span>
         </div>
 
         {/* Back: revealed when flipped */}
         {/* textAlign + padding keep a long message centred and off the edges */}
         <div className={`flip-face flip-back ${result}`} style={{ textAlign: 'center', padding: '0 24px' }}>
-          {result === 'winner' ? 'BINGO!' : noBingoMessage}
+          {result === 'winner' ? strings.cardFlip.bingo : noBingoMessage}
         </div>
       </div>
     </div>

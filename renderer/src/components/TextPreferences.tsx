@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import './TextPreferences.css';
+import { strings } from '../strings';
 import { BingoEngine } from '../../../host/BingoEngine';
 
 // Fonts the host can pick. Inter and Outfit are bundled with the app (assets/fonts)
@@ -23,7 +24,7 @@ const DEFAULTS = {
   showArtist: false,
   scramble: true,
   delaySeconds: 0,
-  noBingoMessage: 'Sorry, There Is No Bingo Here',
+  noBingoMessage: strings.textPreferences.noBingoMessageDefault,
 };
 
 interface TextPreferencesProps {
@@ -46,7 +47,7 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
   const parts: string[] = [];
   if (showSong) parts.push(scramble ? SCRAMBLED_SONG : SAMPLE_SONG);
   if (showArtist) parts.push(scramble ? SCRAMBLED_ARTIST : SAMPLE_ARTIST);
-  const previewText = parts.length > 0 ? parts.join(' - ') : '(nothing shown)';
+  const previewText = parts.length > 0 ? parts.join(' - ') : strings.textPreferences.nothingShown;
   
   // Put every setting back to its default
   function resetToDefaults(): void {
@@ -64,7 +65,7 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
   return (
     <div className="prefs-overlay">
       <div className="prefs-box">
-        <h3>Text Preferences</h3>
+        <h3>{strings.textPreferences.title}</h3>
          {/* Live preview: a mini copy of the TV title bar */}
         <div
           className="prefs-preview"
@@ -78,7 +79,7 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
           {previewText}
         </div>
         <label className="prefs-row">
-          Font size: {fontSize}px
+          {strings.textPreferences.fontSize(fontSize)}
           <input
             type="range" min={24} max={120}
             value={fontSize}
@@ -86,7 +87,7 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
           />
         </label>
         <label className="prefs-row">
-          Text colour
+          {strings.textPreferences.textColour}
           <input
             type="color"
             value={textColor}
@@ -94,7 +95,7 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
           />
         </label>
         <label className="prefs-row">
-          Background colour
+          {strings.textPreferences.backgroundColour}
           <input
             type="color"
             value={backgroundColor}
@@ -102,7 +103,7 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
           />
         </label>
         <label className="prefs-row">
-          Font
+          {strings.textPreferences.font}
           <select value={fontFamily} onChange={(e) => setFontFamily(e.target.value)}>
             {FONTS.map((font) => (
               <option key={font} value={font}>{font}</option>
@@ -110,19 +111,19 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
           </select>
         </label>
         <label className="prefs-row">
-          Show song title
+          {strings.textPreferences.showSong}
           <input type="checkbox" checked={showSong} onChange={(e) => setShowSong(e.target.checked)}/>
         </label>
         <label className="prefs-row">
-          Show artist
+          {strings.textPreferences.showArtist}
           <input type="checkbox" checked={showArtist} onChange={(e) => setShowArtist(e.target.checked)}/>
         </label>
         <label className="prefs-row">
-          Scramble title on TV
+          {strings.textPreferences.scramble}
           <input type="checkbox" checked={scramble} onChange={(e) => setScramble(e.target.checked)}/>
         </label>
         <label>
-          Delay before title appears: {delaySeconds}s
+          {strings.textPreferences.delay(delaySeconds)}
           <input
           type="number" min={0} max={30}
           value={delaySeconds}
@@ -130,7 +131,7 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
             />
         </label>
         <label className="prefs-row">
-          No Bingo message
+          {strings.textPreferences.noBingoMessage}
           <input
             type="text"
             value={noBingoMessage}
@@ -138,8 +139,8 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
             />
         </label>
         <div className="prefs-row">
-          <button className="btn" onClick={resetToDefaults}>Reset to defaults</button>
-          <button className="btn" onClick={onClose}>Close</button>
+          <button className="btn" onClick={resetToDefaults}>{strings.textPreferences.reset}</button>
+          <button className="btn" onClick={onClose}>{strings.textPreferences.close}</button>
         </div>
       </div>
     </div>
