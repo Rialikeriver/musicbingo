@@ -50,6 +50,12 @@ export interface ControlPanelSettings {
     intervalMinutes: number;  // how often, e.g. every 15 minutes
     durationSeconds: number;  // how long it stays on the TV each time
   };
+  cardFlip: {
+    animated: boolean;        // false = the result shows instantly, no dings or flip
+    flipWait: number;         // seconds between the 3 dings
+    lastFlipWait: number;     // how long the final flip takes, in seconds
+    noBingoSound: boolean;    // false = a card that isn't a winner stays silent
+  };
 }
 
 
@@ -64,6 +70,10 @@ export interface ControlPanelOptions {
   commercialEnabled?: boolean;
   commercialIntervalMinutes?: number;
   commercialDurationSeconds?: number;
+  cardFlipAnimated?: boolean;
+  cardFlipWait?: number;
+  cardLastFlipWait?: number;
+  cardNoBingoSound?: boolean;
 }
 
 // One connected screen, as shown in the Control Panel's "Show on" list

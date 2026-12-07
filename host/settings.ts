@@ -9,7 +9,8 @@ export const DEFAULT_SETTINGS: ControlPanelSettings = {
   media: { winnerVideo: null, winnerAudio: null, backgroundMusic: null },
   branding: { venueLogo: null, sponsorBanners: [], bannerIntervalSeconds: 10 },
   display: { audienceDisplayId: null, fullscreen: true },
-  commercial: { image: null, enabled: false, intervalMinutes: 15, durationSeconds: 15 }
+  commercial: { image: null, enabled: false, intervalMinutes: 15, durationSeconds: 15 },
+  cardFlip: { animated: true, flipWait: 3, lastFlipWait: 5, noBingoSound: true } // same timings as the original program
 };
 
 // Where the settings file lives on this computer
@@ -25,7 +26,8 @@ export function loadSettings(): ControlPanelSettings {
       media:    { ...DEFAULT_SETTINGS.media,    ...saved.media },
       branding: { ...DEFAULT_SETTINGS.branding, ...saved.branding },
       display:  { ...DEFAULT_SETTINGS.display,  ...saved.display },
-      commercial: { ...DEFAULT_SETTINGS.commercial, ...saved.commercial }
+      commercial: { ...DEFAULT_SETTINGS.commercial, ...saved.commercial },
+      cardFlip: { ...DEFAULT_SETTINGS.cardFlip, ...saved.cardFlip }
     };
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {

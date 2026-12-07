@@ -2,6 +2,7 @@ import CardFlip from '../components/CardFlip';
 import { useEffect, useRef, useState } from 'react';
 import type { ControlPanelSettings } from '../../../host/index';
 import { mediaUrl } from '../media';
+import { strings } from '../strings';
 
 // TV / projector screen. No host controls ever appear here.
 // The mode buttons are dev-only, to preview each state.
@@ -77,9 +78,9 @@ export default function AudienceScreen() {
           </div>
           <div className="qr-box">
             <div className="qr-placeholder">QR</div>
-            <p>Scan to get your bingo card!</p>
+            <p>{strings.audienceScreen.scanForCard}</p>
           </div>
-          <div className="aud-status">2010's Bingo 2 · Next song soon</div>
+          <div className="aud-status">{strings.audienceScreen.roundStatus("2010's Bingo 2")}</div>
           <div className="sponsor-strip" style={currentBanner ? { padding: 0, height: '160px', position: 'relative' } : undefined}>
             {currentBanner ? (
               <img src={mediaUrl(currentBanner)} alt="Sponsor banner" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
@@ -93,14 +94,22 @@ export default function AudienceScreen() {
       {mode === 'song' && (
         <div className="aud-song">
           <div className="title-bar">Ycaoekbr</div>
-          <div className="video-box">Music video plays here</div>
+          <div className="video-box">{strings.audienceScreen.videoPlaceholder}</div>
         </div>
       )}
 
       {isChecking && (
         <div className="aud-check">
-          <h1>Checking card #397…</h1>
-          <CardFlip cardNumber={397} result={result} />
+          <h1>{strings.audienceScreen.checkingCard(397)}</h1>
+          {/* Flip settings come from the Control Panel's "Card check" section */}
+          <CardFlip
+            cardNumber={397}
+            result={result}
+            animated={settings?.cardFlip.animated}
+            flipWait={settings?.cardFlip.flipWait}
+            lastFlipWait={settings?.cardFlip.lastFlipWait}
+            noBingoSound={settings?.cardFlip.noBingoSound}
+          />
         </div>
       )}
 

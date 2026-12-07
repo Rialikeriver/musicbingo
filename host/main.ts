@@ -213,6 +213,22 @@ ipcMain.handle('settings:updateOptions', (_event, changes: ControlPanelOptions) 
     settings.commercial.durationSeconds = checkWhole(changes.commercialDurationSeconds, 5, 120, 'Seconds on screen');
   }
 
+  // Card check flip settings
+  if (changes?.cardFlipAnimated !== undefined) {
+    if (typeof changes.cardFlipAnimated !== 'boolean') throw new Error('Card flip animation on/off must be true or false');
+    settings.cardFlip.animated = changes.cardFlipAnimated;
+  }
+  if (changes?.cardFlipWait !== undefined) {
+    settings.cardFlip.flipWait = checkWhole(changes.cardFlipWait, 1, 10, 'Seconds between dings');
+  }
+  if (changes?.cardLastFlipWait !== undefined) {
+    settings.cardFlip.lastFlipWait = checkWhole(changes.cardLastFlipWait, 1, 10, 'Flip length');
+  }
+  if (changes?.cardNoBingoSound !== undefined) {
+    if (typeof changes.cardNoBingoSound !== 'boolean') throw new Error('No Bingo sound on/off must be true or false');
+    settings.cardFlip.noBingoSound = changes.cardNoBingoSound;
+  }
+
   const displayId = changes?.audienceDisplayId;
   if (displayId !== undefined) {
     if (displayId !== null && !Number.isInteger(displayId)) throw new Error('Unknown screen');

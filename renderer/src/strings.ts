@@ -49,4 +49,46 @@ export const strings = {
     win: (pattern: string) => `🎉 BINGO! Valid ${pattern} pattern!`,
     notYet: (pattern: string) => `❌ Not a valid Bingo yet (${pattern})`,
   },
+
+  // screens/AudienceScreen.tsx (the logo, banner and commercial text is Chaitanya's, not moved yet)
+  audienceScreen: {
+    scanForCard: 'Scan to get your bingo card!',
+    roundStatus: (round: string) => `${round} · Next song soon`,
+    videoPlaceholder: 'Music video plays here',
+    checkingCard: (n: number) => `Checking card #${n}…`,
+  },
+
+  // screens/HostCockpit.tsx: only the parts Hoang wrote; teammates add their own text here
+  hostCockpit: {
+    resetGame: 'Reset Game',
+    textPreferences: 'Text Preferences',
+    callList: (count: number) => `Call List ${count}`,
+    songTimes: (start: string | number, duration: string | number) => `Start ${start} · Duration ${duration}`,
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    moveToTop: 'Move to top',
+    calledItems: (count: number) => `Called Items ${count}`,
+    sortOptions: 'Sort: A-Z / Played',
+    played: 'Played',
+    timersTab: 'Timers & Volume',
+    bingoTab: 'Bingo Tool',
+    callTime: (time: string) => `Call ${time}`,
+    breakTime: (time: string) => `Break ${time}`,
+    totalTime: (time: string) => `Time ${time}`,
+    incomingClaims: 'Incoming claims',
+    waitingToCheck: (n: number) => `Card #${n}: waiting to check…`,
+    showPatternOnTv: 'Show pattern on audience screen',
+    weHaveABingo: 'We Have A Bingo!',
+    noBingo: 'No Bingo',
+    audiencePreview: 'Audience preview',
+  },
+
+  // ControlPanel.tsx: the "Card check" section only (the rest of the Control Panel is Chaitanya's)
+  cardCheckSettings: {
+    title: 'Card check',
+    animated: 'Play the dings and flip animation',
+    flipWait: 'Seconds between dings',
+    lastFlipWait: 'Flip length (seconds)',
+    noBingoSound: 'Play a sound when a card is not a winner',
+  },
 };
