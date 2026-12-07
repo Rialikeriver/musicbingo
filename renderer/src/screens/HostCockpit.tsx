@@ -9,6 +9,7 @@ import type { WinningPattern } from '../../../host/BingoEngine';
 import { PlaybackEngine } from '../../../host/PlaybackEngine';
 import { webCatalogApi } from '../webCatalogStore';
 import TextPreferences from '../components/TextPreferences';
+import { strings } from '../strings';
 
 // Choices for the Timers & Volume controls. Call and break are in seconds.
 const CALL_OPTIONS = [
@@ -102,7 +103,7 @@ export default function HostCockpit() {
           <button className="btn green" onClick={onPlay}>▶ Play</button>
           <button className="btn" onClick={() => engine.pause()}>⏸ Pause</button>
           <button className="btn" onClick={() => engine.next()}>Next</button>
-          <button className="btn">Reset Game</button>
+          <button className="btn">{strings.hostCockpit.resetGame}</button>
           <button 
             className={`btn ${activeView === 'catalog' ? 'green' : ''}`} 
             onClick={() => setActiveView(activeView === 'catalog' ? 'dashboard' : 'catalog')}
@@ -110,7 +111,7 @@ export default function HostCockpit() {
             {activeView === 'catalog' ? '← Back to Cockpit' : 'Create/Edit Catalog'}
           </button>
           <button className="btn" onClick={() => setIsTextPrefsOpen(true)}>
-            Text Preferences
+            {strings.hostCockpit.textPreferences}
           </button>
           <button
             className={`btn ${activeView === 'controlPanel' ? 'green' : ''}`}
@@ -135,7 +136,7 @@ export default function HostCockpit() {
           {/* Middle: call list + called items */}
           <main className="host-lists">
             <section className="panel">
-              <h2>Call List {callList.length}</h2>
+              <h2>{strings.hostCockpit.callList(callList.length)}</h2>
               <ul className="song-list">
                 {callList.map((s) => (
                   <li
@@ -148,15 +149,15 @@ export default function HostCockpit() {
                         {s.title} <span className="song-artist">· {s.artist}</span>
                       </div>
                       <div className="song-meta">
-                        Start {s.startTime} · Duration {s.duration}
+                        {strings.hostCockpit.songTimes(s.startTime, s.duration)}
                       </div>
                     </div>
                     {/* Move buttons only show for the selected song */}
                     {selected === s.id && (
                       <div className="move-btns">
-                        <button title="Move up">↑</button>
-                        <button title="Move down">↓</button>
-                        <button title="Move to top" className="red">⤒</button>
+                        <button title={strings.hostCockpit.moveUp}>↑</button>
+                        <button title={strings.hostCockpit.moveDown}>↓</button>
+                        <button title={strings.hostCockpit.moveToTop} className="red">⤒</button>
                       </div>
                     )}
                   </li>
@@ -166,8 +167,8 @@ export default function HostCockpit() {
 
             <section className="panel">
               <div className="panel-head">
-                <h2>Called Items {called.length}</h2>
-                <span className="muted">Sort: A-Z / Played</span>
+                <h2>{strings.hostCockpit.calledItems(called.length)}</h2>
+                <span className="muted">{strings.hostCockpit.sortOptions}</span>
               </div>
               <ul className="song-list">
                 {called.map((s) => (
@@ -176,7 +177,7 @@ export default function HostCockpit() {
                       <div className="song-title">
                         {s.title} <span className="song-artist">· {s.artist}</span>
                       </div>
-                      <div className="song-meta">Played</div>
+                      <div className="song-meta">{strings.hostCockpit.played}</div>
                     </div>
                   </li>
                 ))}
@@ -189,10 +190,10 @@ export default function HostCockpit() {
             <section className="panel">
               <div className="tabs">
                 <button className={tab === 'timers' ? 'active' : ''} onClick={() => setTab('timers')}>
-                  Timers & Volume
+                  {strings.hostCockpit.timersTab}
                 </button>
                 <button className={tab === 'bingo' ? 'active' : ''} onClick={() => setTab('bingo')}>
-                  Bingo Tool
+                  {strings.hostCockpit.bingoTab}
                 </button>
               </div>
 
@@ -244,7 +245,7 @@ export default function HostCockpit() {
                     </select>
                   </label>
                   <div className="readouts">
-                    <span>Call 0:08</span><span>Break 0</span><span>Time 0:46</span>
+                    <span>{strings.hostCockpit.callTime('0:08')}</span><span>{strings.hostCockpit.breakTime('0')}</span><span>{strings.hostCockpit.totalTime('0:46')}</span>
                   </div>
                   <label>
                     <input
@@ -287,8 +288,8 @@ export default function HostCockpit() {
               ) : (
                 <div className="form-grid">
                   <div className="wide">
-                    <strong>Incoming claims</strong>
-                    <div className="claim">Card #397: waiting to check…</div>
+                    <strong>{strings.hostCockpit.incomingClaims}</strong>
+                    <div className="claim">{strings.hostCockpit.waitingToCheck(397)}</div>
                   </div>
                   <label>
                     Grid Size
@@ -305,18 +306,18 @@ export default function HostCockpit() {
                   <button className="btn" type="button" onClick={() => setIsPatternOpen(true)}>
                     Define Bingo pattern ({pattern})
                   </button>
-                  <label><input type="checkbox" /> Show pattern on audience screen</label>
+                  <label><input type="checkbox" /> {strings.hostCockpit.showPatternOnTv}</label>
                   <label><input type="checkbox" defaultChecked={gridSize % 2 !== 0} /> Free space</label>
                   <div className="wide big-btns">
-                    <button className="btn green big">We Have A Bingo!</button>
-                    <button className="btn red big">No Bingo</button>
+                    <button className="btn green big">{strings.hostCockpit.weHaveABingo}</button>
+                    <button className="btn red big">{strings.hostCockpit.noBingo}</button>
                   </div>
                 </div>
               )}
             </section>
 
             <section className="panel">
-              <h2>Audience preview</h2>
+              <h2>{strings.hostCockpit.audiencePreview}</h2>
               <div className="preview-box">Ycaoekbr</div>
             </section>
           </footer>
