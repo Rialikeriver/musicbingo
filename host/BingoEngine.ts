@@ -220,6 +220,53 @@ export class BingoEngine {
     return { isWin, winningPattern: selectedPattern };
   }
 
+  // CALLED-SONG VERIFICATION
+  // Cross-checks a player's marked squares against the songs actually called by the host
+  public static validateCardWithCalledSongs(
+    card: BingoCard,
+    calledSongIds: string[],
+    selectedPattern: WinningPattern | 'standard_line',
+    customMask?: boolean[][],
+    freeSpace: boolean = this.cardHasFreeSpace(card)
+  ): {
+    isWin: boolean;
+    winningPattern: string;
+    invalidSquares: Array<{ row: number; col: number; songTitle: string }>;
+  } {
+    const calledSet = new Set(calledSongIds.map(id => id.trim().toLowerCase()));
+    const invalidSquares: Array<{ row: number; col: number; songTitle: string }> = [];
+
+    // Build a verified grid where a square only counts if its song was actually called
+    const verifiedGrid: boolean[][] = card.grid.map((row, r) =>
+      row.map((sq, c) => {
+        if (sq.isFreeSpace && freeSpace) return true;
+        if (!card.markedGrid[r][c]) return false;
+
+        const wasCalled =
+          calledSet.has(sq.id.trim().toLowerCase()) ||
+          calledSet.has(sq.songTitle.trim().toLowerCase());
+
+        if (!wasCalled) {
+          invalidSquares.push({ row: r, col: c, songTitle: sq.songTitle });
+        }
+        return wasCalled;
+      })
+    );
+
+    const result = this.validateCardAgainstRoundPattern(
+      verifiedGrid,
+      selectedPattern,
+      customMask,
+      freeSpace
+    );
+
+    return {
+      isWin: result.isWin,
+      winningPattern: result.winningPattern,
+      invalidSquares,
+    };
+  }
+
   // Helper verifying if any single row, column or diagonal is filled
   public static validateAnyStandardLine(markedGrid: boolean[][], freeSpace: boolean = true): boolean {
     const size = markedGrid.length;
