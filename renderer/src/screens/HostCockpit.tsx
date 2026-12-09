@@ -337,6 +337,7 @@ export default function HostCockpit() {
               <option value="horizontal">Horizontal Line</option>
               <option value="vertical">Vertical Line</option>
               <option value="diagonal">Diagonal (\ or /)</option>
+              <option value="double_line">Double Line (2 Lines)</option>
               <option value="cross">Cross (X)</option>
               <option value="plus">Plus (+)</option>
               <option value="corners">4 Corners</option>

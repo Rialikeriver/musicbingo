@@ -3,6 +3,7 @@ export type WinningPattern =
   | 'horizontal'
   | 'vertical'
   | 'diagonal'    // Either \ or /
+  | 'double_line' // Any 2 completed lines (Double Bingo)
   | 'corners'     // 4 corners
   | 'L'           // L shape
   | 'blackout'    // Full card
@@ -105,6 +106,10 @@ export class BingoEngine {
           grid[i][i] = true;
         }
         break;
+      case 'double_line': // Preview mask shows two lines (top row + left column)
+        for (let c = 0; c < size; c++) grid[0][c] = true;
+        for (let r = 0; r < size; r++) grid[r][0] = true;
+        break;
       case 'cross': // X pattern (both diagonals)
         for (let i = 0; i < size; i++) {
           grid[i][i] = true;
@@ -173,6 +178,12 @@ export class BingoEngine {
     if (selectedPattern === 'standard_line') {
       const isLineWin = this.validateAnyStandardLine(evaluatedGrid, freeSpace);
       return { isWin: isLineWin, winningPattern: 'standard_line' };
+    }
+
+    // Double Bingo: requires at least 2 completed lines (rows, columns, or diagonals)
+    if (selectedPattern === 'double_line') {
+      const completedLines = this.countCompletedLines(evaluatedGrid);
+      return { isWin: completedLines >= 2, winningPattern: 'double_line' };
     }
 
     // If host selected horizontal, check if ANY horizontal row is completely filled
@@ -267,18 +278,14 @@ export class BingoEngine {
     };
   }
 
-  // Helper verifying if any single row, column or diagonal is filled
-  public static validateAnyStandardLine(markedGrid: boolean[][], freeSpace: boolean = true): boolean {
-    const size = markedGrid.length;
-    const centerIndex = Math.floor(size / 2);
-
-    const evaluatedGrid = markedGrid.map((row, r) =>
-      row.map((val, c) => (freeSpace && size % 2 !== 0 && r === centerIndex && c === centerIndex ? true : val))
-    );
+  // Counts total completed rows, columns, and diagonals on an evaluated grid (used for Double Line)
+  public static countCompletedLines(evaluatedGrid: boolean[][]): number {
+    const size = evaluatedGrid.length;
+    let lines = 0;
 
     // Horizontal rows
     for (let r = 0; r < size; r++) {
-      if (evaluatedGrid[r].every(val => val)) return true;
+      if (evaluatedGrid[r].every(val => val)) lines++;
     }
 
     // Vertical columns
@@ -290,7 +297,7 @@ export class BingoEngine {
           break;
         }
       }
-      if (fullCol) return true;
+      if (fullCol) lines++;
     }
 
     // Diagonal 1 (\)
@@ -301,7 +308,7 @@ export class BingoEngine {
         break;
       }
     }
-    if (diag1) return true;
+    if (diag1) lines++;
 
     // Diagonal 2 (/)
     let diag2 = true;
@@ -311,9 +318,21 @@ export class BingoEngine {
         break;
       }
     }
-    if (diag2) return true;
+    if (diag2) lines++;
 
-    return false;
+    return lines;
+  }
+
+  // Helper verifying if any single row, column or diagonal is filled
+  public static validateAnyStandardLine(markedGrid: boolean[][], freeSpace: boolean = true): boolean {
+    const size = markedGrid.length;
+    const centerIndex = Math.floor(size / 2);
+
+    const evaluatedGrid = markedGrid.map((row, r) =>
+      row.map((val, c) => (freeSpace && size % 2 !== 0 && r === centerIndex && c === centerIndex ? true : val))
+    );
+
+    return this.countCompletedLines(evaluatedGrid) >= 1;
   }
 
   // CUSTOM PATTERN CREATOR
