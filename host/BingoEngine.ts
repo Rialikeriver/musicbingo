@@ -50,6 +50,8 @@ export type DisplayOption = 'song' | 'artist' | 'album';
 
 // Main engine class for all bingo verifications and calculations
 export class BingoEngine {
+  // Up to 3 saved custom pattern presets created by the host
+  private static customPatternPresets: Array<CustomPattern | null> = [null, null, null];
 
   // Calculates grid dimensions rounded up to the nearest square
   public static calculateCardMatrixSize(requestedCount: number): { rowsCols: number; totalCards: number } {
@@ -80,6 +82,43 @@ export class BingoEngine {
         artist: 'Unknown Artist',
       };
     });
+  }
+
+  // 3 CUSTOM PATTERN PRESETS (Host-created & saved)
+  // Saves a custom pattern into slot 0, 1, or 2
+  public static saveCustomPatternPreset(
+    slotIndex: 0 | 1 | 2,
+    name: string,
+    grid: boolean[][]
+  ): CustomPattern {
+    const preset: CustomPattern = {
+      name: name.trim() || `Custom ${slotIndex + 1}`,
+      grid: grid.map(row => [...row]),
+    };
+    this.customPatternPresets[slotIndex] = preset;
+    return preset;
+  }
+
+  // Retrieves all 3 custom pattern slots
+  public static getCustomPatternPresets(): Array<CustomPattern | null> {
+    return this.customPatternPresets.map(preset =>
+      preset ? { name: preset.name, grid: preset.grid.map(r => [...r]) } : null
+    );
+  }
+
+  // Retrieves a specific saved custom pattern preset (slot 0, 1, or 2)
+  public static getCustomPatternPreset(slotIndex: 0 | 1 | 2): CustomPattern | null {
+    const preset = this.customPatternPresets[slotIndex];
+    if (!preset) return null;
+    return {
+      name: preset.name,
+      grid: preset.grid.map(row => [...row]),
+    };
+  }
+
+  // Clears a saved custom pattern slot
+  public static clearCustomPatternPreset(slotIndex: 0 | 1 | 2): void {
+    this.customPatternPresets[slotIndex] = null;
   }
 
   // Builds a true/false pattern grid mask
