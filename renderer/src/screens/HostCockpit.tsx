@@ -7,6 +7,7 @@ import { PlaybackEngine } from '../../../host/PlaybackEngine';
 import { BingoEngine } from '../../../host/BingoEngine';
 import type { WinningPattern } from '../../../host/BingoEngine';
 import ThemeToggle from '../components/ThemeToggle';
+import { webCatalogApi } from '../webCatalogStore';
 
 // Choices for the Timers & Volume controls. Call and break are in seconds.
 const CALL_OPTIONS = [
