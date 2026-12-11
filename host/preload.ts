@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('bingo', {
   addBanners: () => ipcRenderer.invoke('settings:addBanners'),
   removeBanner: (bannerPath: string) => ipcRenderer.invoke('settings:removeBanner', bannerPath),
   updateOptions: (changes: object) => ipcRenderer.invoke('settings:updateOptions', changes),
+  updateText: (changes: object) => ipcRenderer.invoke('settings:updateText', changes),
   // Run "callback" every time the settings change; returns a function that stops listening
   onSettingsChanged: (callback: (settings: unknown) => void) => {
     const listener = (_event: unknown, settings: unknown) => callback(settings);

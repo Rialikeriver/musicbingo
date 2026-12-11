@@ -29,7 +29,7 @@ export const strings = {
     showSong: 'Show song title',
     showArtist: 'Show artist',
     scramble: 'Scramble title on TV',
-    delay: (seconds: number) => `Delay before title appears: ${seconds}s`,
+    delay: 'Delay before title appears (seconds)',
     noBingoMessage: 'No Bingo message',
     noBingoMessageDefault: 'Sorry, There Is No Bingo Here', // starting text in the box
     nothingShown: '(nothing shown)', // preview text when both checkboxes are off

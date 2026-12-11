@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ControlPanelSettings } from '../../../host/index';
 import { mediaUrl } from '../media';
 import { strings } from '../strings';
+import { buildTitle } from '../titleText';
 
 // TV / projector screen. No host controls ever appear here.
 // The mode buttons are dev-only, to preview each state.
@@ -14,6 +15,7 @@ export default function AudienceScreen() {
   const [bannerIndex, setBannerIndex] = useState(0);
   const [commercialImage, setCommercialImage] = useState<string | null>(null); // showing now, or null
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [titleVisible, setTitleVisible] = useState(false); // false while waiting for the Text Preferences delay
 
   // Load the Control Panel settings, and update them live whenever the host changes something
   useEffect(() => {
@@ -49,6 +51,25 @@ export default function AudienceScreen() {
   }, [bannerKey, banners.length, seconds]);
 
   const currentBanner = banners.length > 0 ? banners[bannerIndex % banners.length] : null;
+
+  // Song title, styled by Text Preferences (outside the app, fall back to a scrambled song title)
+  const text = settings?.text;
+  const titleText = buildTitle(text ?? { showSong: true, showArtist: false, scramble: true });
+  const titleStyle = text && {
+    fontSize: `${text.fontSize}px`,
+    color: text.textColor,
+    backgroundColor: text.backgroundColor,
+    fontFamily: `${text.fontFamily}, sans-serif`,
+  };
+  const delaySeconds = text?.delaySeconds ?? 0;
+
+  // When a song starts, hide the title, then show it after the delay
+  useEffect(() => {
+    if (mode !== 'song') return;
+    setTitleVisible(false);
+    const timer = setTimeout(() => setTitleVisible(true), delaySeconds * 1000);
+    return () => clearTimeout(timer);
+  }, [mode, delaySeconds]);
 
   // The check view stays on screen for all three modes, so switching
   // from "check" to "win" or "lose" plays the flip animation.
@@ -93,7 +114,12 @@ export default function AudienceScreen() {
 
       {mode === 'song' && (
         <div className="aud-song">
-          <div className="title-bar">Ycaoekbr</div>
+          {/* Hidden (but keeping its space) during the delay; not shown at all if song and artist are both off */}
+          {titleText && (
+            <div className="title-bar" style={{ ...titleStyle, visibility: titleVisible ? 'visible' : 'hidden' }}>
+              {titleText}
+            </div>
+          )}
           <div className="video-box">{strings.audienceScreen.videoPlaceholder}</div>
         </div>
       )}
@@ -109,6 +135,7 @@ export default function AudienceScreen() {
             flipWait={settings?.cardFlip.flipWait}
             lastFlipWait={settings?.cardFlip.lastFlipWait}
             noBingoSound={settings?.cardFlip.noBingoSound}
+            noBingoMessage={text?.noBingoMessage}
           />
         </div>
       )}

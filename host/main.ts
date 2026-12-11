@@ -2,7 +2,7 @@ import { app, BrowserWindow, screen, ipcMain, dialog, net, protocol } from 'elec
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { loadSettings, saveSettings } from './settings';
-import type { ControlPanelOptions, ControlPanelSettings } from './index';
+import type { ControlPanelOptions, ControlPanelSettings, TextSettings } from './index';
 import {
   FILE_FILTERS, isMediaSettingKey, copyIntoMediaFolder,
   removeOldCopy, getMediaSetting, setMediaSetting,
@@ -237,6 +237,44 @@ ipcMain.handle('settings:updateOptions', (_event, changes: ControlPanelOptions) 
 
   saveAndShare(settings);
   placeAudienceWindow(); // apply the screen and full-screen choice right away
+  return settings;
+});
+
+// Text Preferences pop-up: check each changed setting, then save and send it to the TV
+ipcMain.handle('settings:updateText', (_event, changes: Partial<TextSettings>) => {
+  const settings = loadSettings();
+  const text = settings.text;
+
+  const wholeNumber = (value: unknown, min: number, max: number, name: string): number => {
+    if (!Number.isInteger(value) || (value as number) < min || (value as number) > max) {
+      throw new Error(`${name} must be a whole number from ${min} to ${max}`);
+    }
+    return value as number;
+  };
+  const colour = (value: unknown, name: string): string => {
+    if (typeof value !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error(`${name} must be a colour like #ffffff`);
+    return value;
+  };
+  const yesNo = (value: unknown, name: string): boolean => {
+    if (typeof value !== 'boolean') throw new Error(`${name} must be true or false`);
+    return value;
+  };
+  const shortText = (value: unknown, max: number, name: string): string => {
+    if (typeof value !== 'string' || value.length > max) throw new Error(`${name} must be text of at most ${max} characters`);
+    return value;
+  };
+
+  if (changes?.fontSize !== undefined) text.fontSize = wholeNumber(changes.fontSize, 24, 120, 'Font size');
+  if (changes?.textColor !== undefined) text.textColor = colour(changes.textColor, 'Text colour');
+  if (changes?.backgroundColor !== undefined) text.backgroundColor = colour(changes.backgroundColor, 'Background colour');
+  if (changes?.fontFamily !== undefined) text.fontFamily = shortText(changes.fontFamily, 50, 'Font');
+  if (changes?.showSong !== undefined) text.showSong = yesNo(changes.showSong, 'Show song title');
+  if (changes?.showArtist !== undefined) text.showArtist = yesNo(changes.showArtist, 'Show artist');
+  if (changes?.scramble !== undefined) text.scramble = yesNo(changes.scramble, 'Scramble');
+  if (changes?.delaySeconds !== undefined) text.delaySeconds = wholeNumber(changes.delaySeconds, 0, 30, 'Delay');
+  if (changes?.noBingoMessage !== undefined) text.noBingoMessage = shortText(changes.noBingoMessage, 100, 'No Bingo message');
+
+  saveAndShare(settings);
   return settings;
 });
 

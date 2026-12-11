@@ -1,21 +1,17 @@
 // Pop-up where the host changes how the song title looks on the TV
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './TextPreferences.css';
 import { strings } from '../strings';
-import { BingoEngine } from '../../../host/BingoEngine';
+import { buildTitle } from '../titleText';
+import type { TextSettings } from '../../../host/index';
 
 // Fonts the host can pick. Inter and Outfit are bundled with the app (assets/fonts)
 const FONTS = ['Inter', 'Outfit', 'Arial', 'Georgia', 'Impact'];
 
-// Example song for the preview. Scrambled once when the file loads, so it doesn't reshuffle on every redraw
-const SAMPLE_SONG = 'Rockabye';
-const SAMPLE_ARTIST = 'Clean Bandit';
-const SCRAMBLED_SONG = BingoEngine.scrambleText(SAMPLE_SONG);
-const SCRAMBLED_ARTIST = BingoEngine.scrambleText(SAMPLE_ARTIST);
-
-// Starting values for every setting. used when the pop-up opens and by Reset.
-const DEFAULTS = {
+// Starting values for every setting, used by Reset (and before the saved settings load).
+// Keep these matching DEFAULT_SETTINGS.text in host/settings.ts
+const DEFAULTS: TextSettings = {
   fontSize: 64,
   textColor: '#ffffff',
   backgroundColor: '#000000',
@@ -32,34 +28,27 @@ interface TextPreferencesProps {
 }
 
 export default function TextPreferences({ onClose }: TextPreferencesProps) {
-  // One piece of state per setting, starting from DEFAULTS
-  const [fontSize, setFontSize] = useState(DEFAULTS.fontSize);
-  const [textColor, setTextColor] = useState(DEFAULTS.textColor);
-  const [backgroundColor, setBackgroundColor] = useState(DEFAULTS.backgroundColor);
-  const [fontFamily, setFontFamily] = useState(DEFAULTS.fontFamily);
-  const [showSong, setShowSong] = useState(DEFAULTS.showSong);
-  const [showArtist, setShowArtist] = useState(DEFAULTS.showArtist);
-  const [scramble, setScramble] = useState(DEFAULTS.scramble);
-  const [delaySeconds, setDelaySeconds] = useState(DEFAULTS.delaySeconds);
-  const [noBingoMessage, setNoBingoMessage] = useState(DEFAULTS.noBingoMessage);
+  // All the settings in one object, starting from DEFAULTS until the saved ones load
+  const [prefs, setPrefs] = useState<TextSettings>(DEFAULTS);
+  const { fontSize, textColor, backgroundColor, fontFamily, showSong, showArtist, scramble, delaySeconds, noBingoMessage } = prefs;
 
-  // Build the preview text from the checkboxes
-  const parts: string[] = [];
-  if (showSong) parts.push(scramble ? SCRAMBLED_SONG : SAMPLE_SONG);
-  if (showArtist) parts.push(scramble ? SCRAMBLED_ARTIST : SAMPLE_ARTIST);
-  const previewText = parts.length > 0 ? parts.join(' - ') : strings.textPreferences.nothingShown;
-  
+  // When the pop-up opens, load the saved settings
+  useEffect(() => {
+    window.bingo?.getSettings().then((loaded) => setPrefs(loaded.text));
+  }, []);
+
+  // Change one or more settings: update the preview right away, and save them so the TV updates too
+  function change(changes: Partial<TextSettings>): void {
+    setPrefs((current) => ({ ...current, ...changes }));
+    window.bingo?.updateText(changes);
+  }
+
+  // Build the preview text from the checkboxes (the same way the TV does)
+  const previewText = buildTitle(prefs) || strings.textPreferences.nothingShown;
+
   // Put every setting back to its default
   function resetToDefaults(): void {
-    setFontSize(DEFAULTS.fontSize);
-    setTextColor(DEFAULTS.textColor);
-    setBackgroundColor(DEFAULTS.backgroundColor);
-    setFontFamily(DEFAULTS.fontFamily);
-    setShowSong(DEFAULTS.showSong);
-    setShowArtist(DEFAULTS.showArtist);
-    setScramble(DEFAULTS.scramble);
-    setDelaySeconds(DEFAULTS.delaySeconds);
-    setNoBingoMessage(DEFAULTS.noBingoMessage);
+    change(DEFAULTS);
   }
   
   return (
@@ -83,7 +72,7 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
           <input
             type="range" min={24} max={120}
             value={fontSize}
-            onChange={(e) => setFontSize(Number(e.target.value))}
+            onChange={(e) => change({ fontSize: Number(e.target.value) })}
           />
         </label>
         <label className="prefs-row">
@@ -91,7 +80,7 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
           <input
             type="color"
             value={textColor}
-            onChange={(e) => setTextColor(e.target.value)}
+            onChange={(e) => change({ textColor: e.target.value })}
           />
         </label>
         <label className="prefs-row">
@@ -99,12 +88,12 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
           <input
             type="color"
             value={backgroundColor}
-            onChange={(e) => setBackgroundColor(e.target.value)}
+            onChange={(e) => change({ backgroundColor: e.target.value })}
           />
         </label>
         <label className="prefs-row">
           {strings.textPreferences.font}
-          <select value={fontFamily} onChange={(e) => setFontFamily(e.target.value)}>
+          <select value={fontFamily} onChange={(e) => change({ fontFamily: e.target.value })}>
             {FONTS.map((font) => (
               <option key={font} value={font}>{font}</option>
             ))}
@@ -112,30 +101,32 @@ export default function TextPreferences({ onClose }: TextPreferencesProps) {
         </label>
         <label className="prefs-row">
           {strings.textPreferences.showSong}
-          <input type="checkbox" checked={showSong} onChange={(e) => setShowSong(e.target.checked)}/>
+          <input type="checkbox" checked={showSong} onChange={(e) => change({ showSong: e.target.checked })}/>
         </label>
         <label className="prefs-row">
           {strings.textPreferences.showArtist}
-          <input type="checkbox" checked={showArtist} onChange={(e) => setShowArtist(e.target.checked)}/>
+          <input type="checkbox" checked={showArtist} onChange={(e) => change({ showArtist: e.target.checked })}/>
         </label>
         <label className="prefs-row">
           {strings.textPreferences.scramble}
-          <input type="checkbox" checked={scramble} onChange={(e) => setScramble(e.target.checked)}/>
+          <input type="checkbox" checked={scramble} onChange={(e) => change({ scramble: e.target.checked })}/>
         </label>
-        <label>
-          {strings.textPreferences.delay(delaySeconds)}
+        <label className="prefs-row">
+          {strings.textPreferences.delay}
           <input
-          type="number" min={0} max={30}
-          value={delaySeconds}
-          onChange={(e) => setDelaySeconds(Number(e.target.value))}
-            />
+            type="number" min={0} max={30}
+            value={delaySeconds}
+            onChange={(e) => change({ delaySeconds: Math.min(30, Math.max(0, Math.round(Number(e.target.value) || 0))) })} // kept between 0 and 30
+            style={{ width: '64px' }}
+          />
         </label>
         <label className="prefs-row">
           {strings.textPreferences.noBingoMessage}
           <input
             type="text"
             value={noBingoMessage}
-            onChange={(e) => setNoBingoMessage(e.target.value)}
+            maxLength={100}
+            onChange={(e) => change({ noBingoMessage: e.target.value })}
             />
         </label>
         <div className="prefs-row">

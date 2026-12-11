@@ -10,7 +10,13 @@ export const DEFAULT_SETTINGS: ControlPanelSettings = {
   branding: { venueLogo: null, sponsorBanners: [], bannerIntervalSeconds: 10 },
   display: { audienceDisplayId: null, fullscreen: true },
   commercial: { image: null, enabled: false, intervalMinutes: 15, durationSeconds: 15 },
-  cardFlip: { animated: true, flipWait: 3, lastFlipWait: 5, noBingoSound: true } // same timings as the original program
+  cardFlip: { animated: true, flipWait: 3, lastFlipWait: 5, noBingoSound: true }, // same timings as the original program
+  // Same values as DEFAULTS in renderer/src/components/TextPreferences.tsx: keep them matching
+  text: {
+    fontSize: 64, textColor: '#ffffff', backgroundColor: '#000000', fontFamily: 'Inter',
+    showSong: true, showArtist: false, scramble: true, delaySeconds: 0,
+    noBingoMessage: 'Sorry, There Is No Bingo Here'
+  }
 };
 
 // Where the settings file lives on this computer
@@ -27,7 +33,8 @@ export function loadSettings(): ControlPanelSettings {
       branding: { ...DEFAULT_SETTINGS.branding, ...saved.branding },
       display:  { ...DEFAULT_SETTINGS.display,  ...saved.display },
       commercial: { ...DEFAULT_SETTINGS.commercial, ...saved.commercial },
-      cardFlip: { ...DEFAULT_SETTINGS.cardFlip, ...saved.cardFlip }
+      cardFlip: { ...DEFAULT_SETTINGS.cardFlip, ...saved.cardFlip },
+      text: { ...DEFAULT_SETTINGS.text, ...saved.text }
     };
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
