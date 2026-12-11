@@ -17,6 +17,16 @@ export interface CustomPattern {
   grid: boolean[][];    // 2D grid showing which squares should be marked
 }
 
+// Structure for persisting host grid & pattern settings
+export interface PersistedBingoSettings {
+  gridSize: number;
+  pattern: WinningPattern;
+  customGrid: boolean[][];
+  activePresetSlot: 0 | 1 | 2;
+  presetName: string;
+  customPatternPresets: Array<CustomPattern | null>;
+}
+
 // Structure for a single square on the card
 export interface BingoCardSquare {
   id: string;
@@ -52,6 +62,7 @@ export type DisplayOption = 'song' | 'artist' | 'album';
 export class BingoEngine {
   // Up to 3 saved custom pattern presets created by the host
   private static customPatternPresets: Array<CustomPattern | null> = [null, null, null];
+  private static readonly PRESETS_STORAGE_KEY = 'musicbingo.customPatternPresets.v1';
 
   // Calculates grid dimensions rounded up to the nearest square
   public static calculateCardMatrixSize(requestedCount: number): { rowsCols: number; totalCards: number } {
@@ -85,7 +96,7 @@ export class BingoEngine {
   }
 
   // 3 CUSTOM PATTERN PRESETS (Host-created & saved)
-  // Saves a custom pattern into slot 0, 1, or 2
+  // Saves a custom pattern into slot 0, 1, or 2 and persists to storage if available
   public static saveCustomPatternPreset(
     slotIndex: 0 | 1 | 2,
     name: string,
@@ -96,6 +107,7 @@ export class BingoEngine {
       grid: grid.map(row => [...row]),
     };
     this.customPatternPresets[slotIndex] = preset;
+    this.saveCustomPatternPresetsToStorage(this.customPatternPresets);
     return preset;
   }
 
@@ -104,6 +116,22 @@ export class BingoEngine {
     return this.customPatternPresets.map(preset =>
       preset ? { name: preset.name, grid: preset.grid.map(r => [...r]) } : null
     );
+  }
+
+  // Replaces all 3 custom pattern slots (e.g., when loading saved settings)
+  public static setCustomPatternPresets(presets: Array<CustomPattern | null>): void {
+    const normalized: Array<CustomPattern | null> = [null, null, null];
+    for (let i = 0; i < 3; i++) {
+      const item = presets[i];
+      if (item && Array.isArray(item.grid)) {
+        normalized[i] = {
+          name: item.name || `Custom ${i + 1}`,
+          grid: item.grid.map(r => [...r]),
+        };
+      }
+    }
+    this.customPatternPresets = normalized;
+    this.saveCustomPatternPresetsToStorage(this.customPatternPresets);
   }
 
   // Retrieves a specific saved custom pattern preset (slot 0, 1, or 2)
@@ -119,6 +147,48 @@ export class BingoEngine {
   // Clears a saved custom pattern slot
   public static clearCustomPatternPreset(slotIndex: 0 | 1 | 2): void {
     this.customPatternPresets[slotIndex] = null;
+    this.saveCustomPatternPresetsToStorage(this.customPatternPresets);
+  }
+
+  // Saves the 3 custom pattern presets to localStorage when running in a browser/renderer environment
+  public static saveCustomPatternPresetsToStorage(presets: Array<CustomPattern | null>): void {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(this.PRESETS_STORAGE_KEY, JSON.stringify(presets));
+      }
+    } catch {
+      // Ignore storage quota or restricted environment errors
+    }
+  }
+
+  // Loads saved custom pattern presets from localStorage if present
+  public static loadCustomPatternPresetsFromStorage(): Array<CustomPattern | null> {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const raw = window.localStorage.getItem(this.PRESETS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            const normalized: Array<CustomPattern | null> = [null, null, null];
+            for (let i = 0; i < 3; i++) {
+              const item = parsed[i];
+              if (item && Array.isArray(item.grid)) {
+                normalized[i] = {
+                  name: String(item.name || `Custom ${i + 1}`),
+                  grid: item.grid.map((row: unknown) =>
+                    Array.isArray(row) ? row.map(cell => Boolean(cell)) : []
+                  ),
+                };
+              }
+            }
+            this.customPatternPresets = normalized;
+          }
+        }
+      }
+    } catch {
+      // Ignore malformed JSON or restricted storage errors
+    }
+    return this.getCustomPatternPresets();
   }
 
   // Builds a true/false pattern grid mask
