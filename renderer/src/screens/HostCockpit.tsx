@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Track } from '../../../host/index';
+import CardsPanel from '../components/CardsPanel';
 import { rounds, songs } from '../data/fakeData';
 import { CatalogManager } from '../CatalogManager';
 import { ControlPanel } from '../ControlPanel';
 import ThemeToggle from '../components/ThemeToggle';
 import { BingoEngine } from '../../../host/BingoEngine';
-import type { WinningPattern } from '../../../host/BingoEngine';
+import type { CustomPattern, WinningPattern } from '../../../host/BingoEngine';
 import { PlaybackEngine } from '../../../host/PlaybackEngine';
 import { webCatalogApi } from '../webCatalogStore';
 import TextPreferences from '../components/TextPreferences';
@@ -55,10 +56,32 @@ export default function HostCockpit() {
   const [isTextPrefsOpen, setIsTextPrefsOpen] = useState(false);
   const [pattern, setPattern] = useState<WinningPattern>('horizontal');
   const [customGrid, setCustomGrid] = useState<boolean[][]>(() => BingoEngine.createEmptyCustomGrid(5));
+  const [activePresetSlot, setActivePresetSlot] = useState<0 | 1 | 2>(0);
+  const [presetName, setPresetName] = useState<string>('Custom 1');
+  const [savedPresets, setSavedPresets] = useState<Array<CustomPattern | null>>(() =>
+    BingoEngine.getCustomPatternPresets()
+  );
 
   const handleGridSizeChange = (newSize: number) => {
     setGridSize(newSize);
     setCustomGrid(BingoEngine.createEmptyCustomGrid(newSize));
+  };
+
+  const handleSelectPresetSlot = (slotIndex: 0 | 1 | 2) => {
+    setActivePresetSlot(slotIndex);
+    const existing = BingoEngine.getCustomPatternPreset(slotIndex);
+    if (existing && existing.grid.length === gridSize) {
+      setCustomGrid(existing.grid);
+      setPresetName(existing.name);
+    } else {
+      setCustomGrid(BingoEngine.createEmptyCustomGrid(gridSize));
+      setPresetName(existing?.name || `Custom ${slotIndex + 1}`);
+    }
+  };
+
+  const handleSavePresetSlot = () => {
+    BingoEngine.saveCustomPatternPreset(activePresetSlot, presetName, customGrid);
+    setSavedPresets(BingoEngine.getCustomPatternPresets());
   };
 
   const activeMask = pattern === 'custom'
@@ -119,6 +142,7 @@ export default function HostCockpit() {
           >
             {activeView === 'controlPanel' ? '← Back to Cockpit' : 'Control Panel'}
           </button>
+          <CardsPanel />
           <ThemeToggle />
         </div>
       </header>
@@ -304,7 +328,7 @@ export default function HostCockpit() {
                     </select>
                   </label>
                   <button className="btn" type="button" onClick={() => setIsPatternOpen(true)}>
-                    Define Bingo pattern ({pattern})
+                    Define Bingo pattern ({pattern === 'custom' ? presetName : pattern})
                   </button>
                   <label><input type="checkbox" /> {strings.hostCockpit.showPatternOnTv}</label>
                   <label><input type="checkbox" defaultChecked={gridSize % 2 !== 0} /> Free space</label>
@@ -341,17 +365,73 @@ export default function HostCockpit() {
               <option value="horizontal">Horizontal Line</option>
               <option value="vertical">Vertical Line</option>
               <option value="diagonal">Diagonal (\ or /)</option>
+              <option value="double_line">Double Line (2 Lines)</option>
               <option value="cross">Cross (X)</option>
               <option value="plus">Plus (+)</option>
               <option value="corners">4 Corners</option>
               <option value="L">L Shape</option>
               <option value="blackout">Full Blackout</option>
-              <option value="custom">Custom Pattern (Click Squares)</option>
+              <option value="custom">Custom Pattern (3 Saved Presets)</option>
             </select>
+
+            {pattern === 'custom' && (
+              <div style={{ marginBottom: '10px' }}>
+                <div style={{ display: 'flex', gap: '4px', marginBottom: '8px' }}>
+                  {([0, 1, 2] as const).map((slotIdx) => {
+                    const saved = savedPresets[slotIdx];
+                    const isSelected = activePresetSlot === slotIdx;
+                    return (
+                      <button
+                        key={slotIdx}
+                        type="button"
+                        onClick={() => handleSelectPresetSlot(slotIdx)}
+                        style={{
+                          flex: 1,
+                          padding: '6px 4px',
+                          fontSize: '11px',
+                          borderRadius: '4px',
+                          border: isSelected ? '1px solid #10B981' : '1px solid #475569',
+                          backgroundColor: isSelected ? '#065F46' : '#0F172A',
+                          color: '#fff',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {saved ? saved.name : `Custom ${slotIdx + 1}`}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <input
+                    type="text"
+                    value={presetName}
+                    onChange={(e) => setPresetName(e.target.value)}
+                    placeholder={`Custom ${activePresetSlot + 1}`}
+                    style={{
+                      flex: 1,
+                      padding: '6px 8px',
+                      fontSize: '12px',
+                      borderRadius: '4px',
+                      border: '1px solid #475569',
+                      backgroundColor: '#0F172A',
+                      color: '#fff'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={handleSavePresetSlot}
+                    style={{ padding: '6px 10px', fontSize: '12px' }}
+                  >
+                    Save Preset
+                  </button>
+                </div>
+              </div>
+            )}
 
             <p style={{ fontSize: '12px', color: '#94A3B8', margin: '4px 0 10px 0' }}>
               {pattern === 'custom'
-                ? 'Click squares to set/unset your custom pattern.'
+                ? 'Click squares to set/unset your custom pattern, then save to a slot.'
                 : 'Pattern mask generated by BingoEngine:'}
             </p>
 

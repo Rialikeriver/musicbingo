@@ -8,7 +8,7 @@ interface PlayerCardProps {
   gridSize?: number;
   roundPattern?: WinningPattern | 'standard_line';
   customMask?: boolean[][];
-  parsedM3UTracks?: string[]; // Ria's parsed "Artist-Title" strings
+  parsedM3UTracks?: string[]; // Parsed "Artist-Title" strings
 }
 
 // Player's phone screen (opened from the QR code).
@@ -18,7 +18,7 @@ export default function PlayerCard({
   customMask,
   parsedM3UTracks,
 }: PlayerCardProps) {
-  // Use Ria's parsed M3U tracks if provided, otherwise fall back to catalog songs
+  // Parsed M3U tracks if provided, otherwise fall back to catalog songs
   const songPool = useMemo(() => {
     if (parsedM3UTracks && parsedM3UTracks.length > 0) {
       return BingoEngine.formatParsedM3UTracks(parsedM3UTracks);
