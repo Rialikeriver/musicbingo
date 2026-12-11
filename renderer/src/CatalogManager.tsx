@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { Track } from '../../host/index';
 import { TrackCropperModal } from './TrackCropperModal';
-import { webCatalogApi, namedCatalogStore, type NamedCatalog } from './webCatalogStore';
+import { webCatalogApi } from './webCatalogStore';
 
 export const CatalogManager: React.FC = () => {
   const [tracks, setTracks] = useState<Track[]>([]);

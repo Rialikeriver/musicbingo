@@ -108,12 +108,12 @@ async function main(): Promise<void> {
   assert.deepStrictEqual([...handlers.keys()].sort(),
     [CATALOG_CHANNELS.import, CATALOG_CHANNELS.list, CATALOG_CHANNELS.remove, CATALOG_CHANNELS.updateCrop].sort());
 
-  const added = (await handlers.get(CATALOG_CHANNELS.import)!('C:/music/Band - Live Song.mp3', 200)) as { id: string };
+  const added = (await handlers.get(CATALOG_CHANNELS.import)!({}, 'C:/music/Band - Live Song.mp3', 200)) as { id: string };
   assert.ok(added && added.id);
   assert.strictEqual((handlers.get(CATALOG_CHANNELS.list)!() as unknown[]).length, 1);
-  const ipcCrop = (await handlers.get(CATALOG_CHANNELS.updateCrop)!(added.id, 5, 60)) as { startTime: number };
+  const ipcCrop = (await handlers.get(CATALOG_CHANNELS.updateCrop)!({}, added.id, 5, 60)) as { startTime: number };
   assert.strictEqual(ipcCrop.startTime, 5);
-  assert.strictEqual(handlers.get(CATALOG_CHANNELS.remove)!(added.id), true);
+  assert.strictEqual(handlers.get(CATALOG_CHANNELS.remove)!({}, added.id), true);
   assert.strictEqual((handlers.get(CATALOG_CHANNELS.list)!() as unknown[]).length, 0);
 
   fs.rmSync(dir, { recursive: true, force: true });
