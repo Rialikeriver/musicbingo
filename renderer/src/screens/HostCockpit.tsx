@@ -41,6 +41,7 @@ function loadSavedBingoPrefs() {
         'plus',
         'corners',
         'L',
+        'T',
         'blackout',
         'custom',
       ];
@@ -444,6 +445,7 @@ export default function HostCockpit() {
               <option value="plus">Plus (+)</option>
               <option value="corners">4 Corners</option>
               <option value="L">L Shape</option>
+              <option value="T">T Shape</option>
               <option value="blackout">Full Blackout</option>
               <option value="custom">Custom Pattern (3 Saved Presets)</option>
             </select>

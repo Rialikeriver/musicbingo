@@ -3,20 +3,63 @@ import { songs } from '../data/fakeData';
 import { BingoEngine } from '../../../host/BingoEngine';
 import type { WinningPattern } from '../../../host/BingoEngine';
 
+const BINGO_PREFS_STORAGE_KEY = 'musicbingo.hostBingoPrefs.v1';
+
 interface PlayerCardProps {
   gridSize?: number;
   roundPattern?: WinningPattern | 'standard_line';
   customMask?: boolean[][];
   parsedM3UTracks?: string[]; // Parsed "Artist-Title" strings
+  calledSongIds?: string[]; // Optional called songs list for called-song verification
+  freeSpace?: boolean; // Optional free space flag (defaults to odd grid size behavior)
+}
+
+function readHostBingoPrefs() {
+  try {
+    const raw = window.localStorage.getItem(BINGO_PREFS_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as {
+      gridSize?: number;
+      pattern?: WinningPattern | 'standard_line';
+      customGrid?: boolean[][];
+    };
+  } catch {
+    return null;
+  }
 }
 
 // Player's phone screen (opened from the QR code).
 export default function PlayerCard({
-  gridSize = 5,
-  roundPattern = 'standard_line',
+  gridSize,
+  roundPattern,
   customMask,
   parsedM3UTracks,
+  calledSongIds,
+  freeSpace,
 }: PlayerCardProps) {
+  const savedPrefs = useMemo(() => readHostBingoPrefs(), []);
+
+  const effectiveGridSize = useMemo(() => {
+    if (typeof gridSize === 'number') return gridSize;
+    const savedSize = Number(savedPrefs?.gridSize);
+    return [3, 4, 5, 6].includes(savedSize) ? savedSize : 5;
+  }, [gridSize, savedPrefs]);
+
+  const effectivePattern: WinningPattern | 'standard_line' = useMemo(() => {
+    if (roundPattern) return roundPattern;
+    return savedPrefs?.pattern ?? 'standard_line';
+  }, [roundPattern, savedPrefs]);
+
+  const effectiveCustomMask: boolean[][] | undefined = useMemo(() => {
+    if (customMask) return customMask;
+    if (effectivePattern === 'custom' && Array.isArray(savedPrefs?.customGrid)) {
+      return savedPrefs.customGrid;
+    }
+    return undefined;
+  }, [customMask, effectivePattern, savedPrefs]);
+
+  const effectiveFreeSpace = freeSpace ?? effectiveGridSize % 2 !== 0;
+
   // Parsed M3U tracks if provided, otherwise fall back to catalog songs
   const songPool = useMemo(() => {
     if (parsedM3UTracks && parsedM3UTracks.length > 0) {
@@ -27,8 +70,15 @@ export default function PlayerCard({
 
   // Generate X by X card via BingoEngine (places FREE in the middle for odd sizes)
   const generatedCard = useMemo(() => {
-    return BingoEngine.generateCard('397', songPool, gridSize, 'song', false);
-  }, [songPool, gridSize]);
+    return BingoEngine.generateCard(
+      '397',
+      songPool,
+      effectiveGridSize,
+      'song',
+      false,
+      effectiveFreeSpace
+    );
+  }, [songPool, effectiveGridSize, effectiveFreeSpace]);
 
   // Flatten the 2D grid into 1D arrays to match teammates' cell rendering
   const cells = useMemo(
@@ -53,20 +103,49 @@ export default function PlayerCard({
   const handleBingoClick = () => {
     // Convert flat marked array back into X by X 2D grid for BingoEngine validation
     const marked2D: boolean[][] = [];
-    for (let r = 0; r < gridSize; r++) {
-      marked2D.push(marked.slice(r * gridSize, (r + 1) * gridSize));
+    for (let r = 0; r < effectiveGridSize; r++) {
+      marked2D.push(marked.slice(r * effectiveGridSize, (r + 1) * effectiveGridSize));
+    }
+
+    const hasFree = effectiveFreeSpace && BingoEngine.cardHasFreeSpace(generatedCard);
+
+    if (calledSongIds && calledSongIds.length > 0) {
+      const cardWithCurrentMarks = {
+        ...generatedCard,
+        markedGrid: marked2D,
+      };
+
+      const verified = BingoEngine.validateCardWithCalledSongs(
+        cardWithCurrentMarks,
+        calledSongIds,
+        effectivePattern,
+        effectiveCustomMask,
+        hasFree
+      );
+
+      if (verified.isWin) {
+        setResultMsg(`🎉 BINGO! Valid ${verified.winningPattern} pattern!`);
+      } else if (verified.invalidSquares.length > 0) {
+        setResultMsg(
+          `❌ Not a valid Bingo yet (${verified.invalidSquares.length} unmarked/unplayed song(s))`
+        );
+      } else {
+        setResultMsg(`❌ Not a valid Bingo yet (${effectivePattern})`);
+      }
+      return;
     }
 
     const result = BingoEngine.validateCardAgainstRoundPattern(
       marked2D,
-      roundPattern,
-      customMask
+      effectivePattern,
+      effectiveCustomMask,
+      hasFree
     );
 
     if (result.isWin) {
       setResultMsg(`🎉 BINGO! Valid ${result.winningPattern} pattern!`);
     } else {
-      setResultMsg(`❌ Not a valid Bingo yet (${roundPattern})`);
+      setResultMsg(`❌ Not a valid Bingo yet (${effectivePattern})`);
     }
   };
 
@@ -81,13 +160,13 @@ export default function PlayerCard({
           <span className="pill playing">Playing</span>
         </div>
         <div className="muted">
-          Card #{generatedCard.cardId} · {gridSize}×{gridSize} · Pattern: {roundPattern}
+          Card #{generatedCard.cardId} · {effectiveGridSize}×{effectiveGridSize} · Pattern: {effectivePattern}
         </div>
       </header>
 
       <div
         className="card-grid"
-        style={{ gridTemplateColumns: `repeat(${gridSize}, 1fr)` }}
+        style={{ gridTemplateColumns: `repeat(${effectiveGridSize}, 1fr)` }}
       >
         {cells.map((title, i) => (
           <button
