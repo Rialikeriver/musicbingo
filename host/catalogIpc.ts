@@ -16,13 +16,14 @@ export interface IpcHandleTarget {
 }
 
 // Connect the catalog store to the IPC channels.
+// Electron always passes the event first, then the values the screen sent, so each handler skips "_event".
 export function registerCatalogHandlers(ipc: IpcHandleTarget, store: CatalogStore): void {
-  ipc.handle(CATALOG_CHANNELS.import, (filePath: string, duration: number) =>
+  ipc.handle(CATALOG_CHANNELS.import, (_event: unknown, filePath: string, duration: number) =>
     store.importFile(filePath, duration)
   );
   ipc.handle(CATALOG_CHANNELS.list, () => store.list());
-  ipc.handle(CATALOG_CHANNELS.remove, (id: string) => store.remove(id));
-  ipc.handle(CATALOG_CHANNELS.updateCrop, (id: string, startTime: number, endTime: number) =>
+  ipc.handle(CATALOG_CHANNELS.remove, (_event: unknown, id: string) => store.remove(id));
+  ipc.handle(CATALOG_CHANNELS.updateCrop, (_event: unknown, id: string, startTime: number, endTime: number) =>
     store.updateCrop(id, startTime, endTime)
   );
 }

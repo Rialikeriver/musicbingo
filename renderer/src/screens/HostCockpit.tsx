@@ -3,11 +3,10 @@ import type { Track } from '../../../host/index';
 import { rounds, songs } from '../data/fakeData';
 import { CatalogManager } from '../CatalogManager';
 import { ControlPanel } from '../ControlPanel';
-import ThemeToggle from '../components/ThemeToggle';
+import { PlaybackEngine } from '../../../host/PlaybackEngine';
 import { BingoEngine } from '../../../host/BingoEngine';
 import type { WinningPattern } from '../../../host/BingoEngine';
-import { PlaybackEngine } from '../../../host/PlaybackEngine';
-import { webCatalogApi } from '../webCatalogStore';
+import ThemeToggle from '../components/ThemeToggle';
 
 // Choices for the Timers & Volume controls. Call and break are in seconds.
 const CALL_OPTIONS = [

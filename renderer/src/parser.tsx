@@ -4,7 +4,7 @@ interface ParsedSong {
     path: string;
   }
   
-  function parseM3U(fileContent: string): ParsedSong[] {
+  export function parseM3U(fileContent: string): ParsedSong[] {
     const lines = fileContent.split(/\r?\n/);
     const songs: ParsedSong[] = [];
   

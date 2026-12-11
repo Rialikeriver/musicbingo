@@ -22,9 +22,22 @@ contextBridge.exposeInMainWorld('bingo', {
     const listener = (_event: unknown, displays: unknown) => callback(displays);
     ipcRenderer.on('displays:changed', listener);
     return () => { ipcRenderer.removeListener('displays:changed', listener); };
+  },
+  showCommercialNow: () => ipcRenderer.invoke('commercial:showNow'),
+  // Run "callback" when the commercial should appear on the TV; returns a "stop listening" function
+  onCommercialShow: (callback: (commercial: unknown) => void) => {
+    const listener = (_event: unknown, commercial: unknown) => callback(commercial);
+    ipcRenderer.on('commercial:show', listener);
+    return () => { ipcRenderer.removeListener('commercial:show', listener); };
   }
 });
 
+// Gives the screens (renderer) safe access to the song catalog that lives in the host process.
+// The screens call these functions as window.catalogApi.<name>(...).
+//
+// Electron runs this file in a sandbox that cannot load other project files,
+// so the channel names are written out here. They must match CATALOG_CHANNELS in host/catalogIpc.ts.
+// A test in host/catalogIpc.test.ts checks that they match.
 contextBridge.exposeInMainWorld('catalogApi', {
   // Electron 32 and later no longer give dropped files a .path, so ask for it here.
   getFilePath: (file: File) => webUtils.getPathForFile(file),

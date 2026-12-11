@@ -4,13 +4,15 @@ import path from 'path';
 import { randomUUID } from 'crypto';
 import { pathToFileURL } from 'url';
 import type { ControlPanelSettings, MediaSettingKey } from './index';
+import { filePathFromMediaUrl } from './mediaUrl';
 
 // Which file types the picker allows for each setting
 export const FILE_FILTERS: Record<MediaSettingKey, { name: string; extensions: string[] }[]> = {
   venueLogo:       [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'svg'] }],
   winnerVideo:     [{ name: 'Videos', extensions: ['mp4', 'webm'] }],
   winnerAudio:     [{ name: 'Audio',  extensions: ['mp3', 'wav', 'm4a', 'ogg'] }],
-  backgroundMusic: [{ name: 'Audio',  extensions: ['mp3', 'wav', 'm4a', 'ogg'] }]
+  backgroundMusic: [{ name: 'Audio',  extensions: ['mp3', 'wav', 'm4a', 'ogg'] }],
+  commercialImage: [{ name: 'GIF or PNG', extensions: ['gif', 'png'] }]
 };
 
 // True only for the four names above (screens could send anything)
@@ -41,13 +43,16 @@ export function removeOldCopy(filePath: string | null): void {
   fs.rmSync(filePath, { force: true });
 }
 
-// Read or change one file setting (the logo lives in "branding", the rest in "media")
+// Read or change one file setting (logo in "branding", commercial in "commercial", the rest in "media")
 export function getMediaSetting(settings: ControlPanelSettings, key: MediaSettingKey): string | null {
-  return key === 'venueLogo' ? settings.branding.venueLogo : settings.media[key];
+  if (key === 'venueLogo') return settings.branding.venueLogo;
+  if (key === 'commercialImage') return settings.commercial.image;
+  return settings.media[key];
 }
 
 export function setMediaSetting(settings: ControlPanelSettings, key: MediaSettingKey, value: string | null): void {
   if (key === 'venueLogo') settings.branding.venueLogo = value;
+  else if (key === 'commercialImage') settings.commercial.image = value;
   else settings.media[key] = value;
 }
 
@@ -61,15 +66,26 @@ export function registerMediaScheme(): void {
   ]);
 }
 
-// Step 2 (after the app is ready): answer requests like media://files/banner-123.png
-export function handleMediaRequests(): void {
+// Step 2 (after the app is ready): answer media:// requests
+//   media://files/banner-123.png  -> a file in the app's media folder (logo, banners, commercial)
+//   media://local/<song path>     -> a song, only if isCatalogSong says it is in the catalog
+export function handleMediaRequests(isCatalogSong: (filePath: string) => boolean): void {
   protocol.handle('media', (request) => {
-    const requested = decodeURIComponent(new URL(request.url).pathname);
-    const name = path.basename(requested);          // drop any folders, e.g. "../../"
-    const filePath = path.join(mediaFolder(), name); // only ever look inside the media folder
-    if (!name || !fs.existsSync(filePath)) {
-      return new Response('Not found', { status: 404 });
+    const url = new URL(request.url);
+
+    if (url.hostname === 'files') {
+      const name = path.basename(decodeURIComponent(url.pathname)); // drop any folders, e.g. "../../"
+      const filePath = path.join(mediaFolder(), name);              // only ever look inside the media folder
+      if (!name || !fs.existsSync(filePath)) return new Response('Not found', { status: 404 });
+      return net.fetch(pathToFileURL(filePath).toString());
     }
-    return net.fetch(pathToFileURL(filePath).toString());
+
+    if (url.hostname === 'local') {
+      const filePath = filePathFromMediaUrl(request.url);
+      if (!isCatalogSong(filePath) || !fs.existsSync(filePath)) return new Response('Not found', { status: 404 });
+      return net.fetch(pathToFileURL(filePath).toString());
+    }
+
+    return new Response('Not found', { status: 404 });
   });
 }
