@@ -1,7 +1,8 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { songs } from '../data/fakeData';
 import { BingoEngine } from '../../../host/BingoEngine';
 import type { WinningPattern } from '../../../host/BingoEngine';
+import { cueMediaStore, type CueAsset } from '../cueMediaStore';
 
 interface PlayerCardProps {
   gridSize?: number;
@@ -39,11 +40,88 @@ export default function PlayerCard({
   const [marked, setMarked] = useState<boolean[]>(() => generatedCard.markedGrid.flat());
   const [resultMsg, setResultMsg] = useState<string>('Result message goes here');
 
+  const [winnerCue, setWinnerCue] = useState<CueAsset | null>(() => cueMediaStore.getSnapshot().winner);
+  const [loserCue, setLoserCue] = useState<CueAsset | null>(() => cueMediaStore.getSnapshot().loser);
+  const [activeCue, setActiveCue] = useState<CueAsset | null>(null);
+
+  const cueAudioRef = useRef<HTMLAudioElement>(null);
+  const cueVideoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const syncCues = () => {
+      const snap = cueMediaStore.getSnapshot();
+      setWinnerCue(snap.winner);
+      setLoserCue(snap.loser);
+    };
+    syncCues();
+    return cueMediaStore.subscribe(syncCues);
+  }, []);
+
   // Reset marks when gridSize or playlist changes
   useEffect(() => {
     setMarked(generatedCard.markedGrid.flat());
     setResultMsg('Result message goes here');
   }, [generatedCard]);
+
+  const stopCue = () => {
+    if (cueAudioRef.current) {
+      cueAudioRef.current.pause();
+      cueAudioRef.current.currentTime = 0;
+    }
+    if (cueVideoRef.current) {
+      cueVideoRef.current.pause();
+      cueVideoRef.current.currentTime = 0;
+    }
+    setActiveCue(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      stopCue();
+    };
+  }, []);
+
+  const playCueAsset = (asset: CueAsset | null, baseMessage: string) => {
+    stopCue();
+
+    if (!asset || !asset.src || !/^(https?:|blob:|file:|media:\/\/)/i.test(asset.src)) {
+      setResultMsg(baseMessage);
+      return;
+    }
+
+    setActiveCue(asset);
+    setResultMsg(`${baseMessage} (${asset.name})`);
+
+    if (asset.mediaType === 'audio') {
+      const audio = cueAudioRef.current;
+      if (!audio) return;
+      audio.pause();
+      audio.muted = false;
+      audio.volume = 0.85;
+      audio.src = asset.src;
+      audio.currentTime = 0;
+      audio.play().catch((err) => {
+        console.error('Player audio cue failed:', err);
+        setResultMsg(`${baseMessage} — audio playback blocked in browser.`);
+        setActiveCue(null);
+      });
+    } else if (asset.mediaType === 'video') {
+      window.setTimeout(() => {
+        const video = cueVideoRef.current;
+        if (!video) return;
+        video.pause();
+        video.muted = false;
+        video.volume = 0.85;
+        video.src = asset.src;
+        video.currentTime = 0;
+        video.play().catch((err) => {
+          console.error('Player video cue failed:', err);
+          setResultMsg(`${baseMessage} — video playback blocked in browser.`);
+          setActiveCue(null);
+        });
+      }, 0);
+    }
+  };
 
   const toggle = (i: number) => {
     if (cells[i] === 'FREE') return;
@@ -64,9 +142,9 @@ export default function PlayerCard({
     );
 
     if (result.isWin) {
-      setResultMsg(`🎉 BINGO! Valid ${result.winningPattern} pattern!`);
+      playCueAsset(winnerCue, `BINGO! Valid ${result.winningPattern} pattern!`);
     } else {
-      setResultMsg(`❌ Not a valid Bingo yet (${roundPattern})`);
+      playCueAsset(loserCue, `Not a valid Bingo yet (${roundPattern})`);
     }
   };
 
@@ -85,6 +163,25 @@ export default function PlayerCard({
         </div>
       </header>
 
+      <audio
+        ref={cueAudioRef}
+        preload="auto"
+        style={{ display: 'none' }}
+        onEnded={() => setActiveCue(null)}
+      />
+
+      {activeCue?.mediaType === 'video' && (
+        <div style={{ margin: '8px 0' }}>
+          <video
+            ref={cueVideoRef}
+            playsInline
+            controls
+            onEnded={() => setActiveCue(null)}
+            style={{ width: '100%', maxHeight: '200px', borderRadius: '8px', background: '#000' }}
+          />
+        </div>
+      )}
+
       <div
         className="card-grid"
         style={{ gridTemplateColumns: `repeat(${gridSize}, 1fr)` }}
@@ -101,9 +198,16 @@ export default function PlayerCard({
         ))}
       </div>
 
-      <button type="button" className="bingo-btn" onClick={handleBingoClick}>
-        Bingo!
-      </button>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <button type="button" className="bingo-btn" onClick={handleBingoClick}>
+          Bingo!
+        </button>
+        {activeCue && (
+          <button type="button" className="btn red" onClick={stopCue}>
+            Stop
+          </button>
+        )}
+      </div>
 
       {/* Host's answer / validation result after a claim */}
       <div className="result-msg">{resultMsg}</div>

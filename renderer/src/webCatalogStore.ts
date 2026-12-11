@@ -110,6 +110,32 @@ export const namedCatalogStore = {
     writeState({ ...state, catalogs: nextCatalogs });
     return updated;
   },
+
+  deleteCatalog(catalogId: string): { catalogs: NamedCatalog[]; activeCatalogId: string } {
+    const state = readState();
+    const remaining = state.catalogs.filter((c) => c.id !== catalogId);
+
+    if (remaining.length === 0) {
+      const fallbackId = `cat-${Date.now()}`;
+      const fallback: NamedCatalog = { id: fallbackId, name: 'Bingo 1', tracks: [] };
+      const nextState: CatalogStoreState = {
+        activeCatalogId: fallbackId,
+        catalogs: [fallback],
+      };
+      writeState(nextState);
+      return nextState;
+    }
+
+    const nextActiveId =
+      state.activeCatalogId === catalogId ? remaining[0].id : state.activeCatalogId;
+    const nextState: CatalogStoreState = {
+      activeCatalogId: nextActiveId,
+      catalogs: remaining,
+    };
+    writeState(nextState);
+    return nextState;
+  },
+
 };
 
 function getActiveCatalog(state: CatalogStoreState): NamedCatalog {
