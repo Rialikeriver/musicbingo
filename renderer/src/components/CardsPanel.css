@@ -1,0 +1,119 @@
+/* Styles for the Cards window (make, print and find bingo cards). */
+
+.cards-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.cards-box {
+  background: var(--panel, #fff);
+  color: var(--text, #1a1a1a);
+  padding: var(--space-6, 24px);
+  border-radius: var(--radius-lg, 12px);
+  width: min(900px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.cards-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cards-box h2,
+.cards-box h3 {
+  margin: 0 0 var(--space-2, 8px);
+}
+
+.cards-box section {
+  margin-top: var(--space-4, 16px);
+  padding-top: var(--space-3, 12px);
+  border-top: 1px solid var(--border, #d0d0d0);
+}
+
+.cards-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3, 12px);
+  align-items: flex-end;
+  margin-bottom: var(--space-2, 8px);
+}
+
+.cards-row label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  font-size: 13px;
+}
+
+.cards-row .cards-wide {
+  flex: 1 1 260px;
+}
+
+.cards-row .cards-check {
+  flex-direction: row;
+  align-items: center;
+}
+
+.cards-box input[type='text'],
+.cards-box input[type='number'],
+.cards-box select {
+  padding: 6px 8px;
+  border: 1px solid var(--border, #d0d0d0);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--panel, #fff);
+  color: var(--text, #1a1a1a);
+}
+
+.cards-status,
+.cards-note {
+  margin: var(--space-1, 4px) 0;
+  font-size: 13px;
+  color: var(--muted, #666);
+}
+
+.cards-message {
+  margin: var(--space-2, 8px) 0;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border-radius: var(--radius-sm, 4px);
+  font-size: 14px;
+}
+
+.cards-message.ok {
+  border: 1px solid var(--green, #1e9e3e);
+}
+
+.cards-message.error {
+  border: 1px solid var(--red, #ff1a00);
+}
+
+.cards-preview {
+  width: 100%;
+  height: 420px;
+  border: 1px solid var(--border, #d0d0d0);
+  background: #777;
+}
+
+.cards-found {
+  display: grid;
+  gap: 2px;
+  max-width: 640px;
+}
+
+.cards-found-sq {
+  padding: 6px;
+  border: 1px solid var(--border, #d0d0d0);
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cards-found-sq.free {
+  font-weight: 700;
+}

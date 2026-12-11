@@ -3,8 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { pathToFileURL } from 'url';
-import type { ControlPanelSettings, MediaSettingKey } from './index';
 import { filePathFromMediaUrl } from './mediaUrl';
+import type { ControlPanelSettings, MediaSettingKey } from './index';
 
 // Which file types the picker allows for each setting
 export const FILE_FILTERS: Record<MediaSettingKey, { name: string; extensions: string[] }[]> = {

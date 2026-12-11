@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { ControlPanelSettings, MediaSettingKey, DisplayInfo } from '../../host/index';
 import { fileName, mediaUrl } from './media';
+import { strings } from './strings';
 
 // A small picture preview
 function Thumbnail({ filePath }: { filePath: string }) {
@@ -207,6 +208,39 @@ export function ControlPanel() {
             Show now on TV
           </button>
         </div>
+      </section>
+
+      {/* Card check: how the TV reveals a checked card (Hoang) */}
+      <section className="panel">
+        <h3>{strings.cardCheckSettings.title}</h3>
+        <label style={{ padding: '6px 0' }}>
+          <input
+            type="checkbox"
+            checked={settings.cardFlip.animated}
+            onChange={(e) => window.bingo?.updateOptions({ cardFlipAnimated: e.target.checked }).then(setSettings)}
+          /> {strings.cardCheckSettings.animated}
+        </label>
+        <NumberSetting
+          label={strings.cardCheckSettings.flipWait}
+          value={settings.cardFlip.flipWait}
+          min={1}
+          max={10}
+          onSave={(n) => window.bingo?.updateOptions({ cardFlipWait: n }).then(setSettings)}
+        />
+        <NumberSetting
+          label={strings.cardCheckSettings.lastFlipWait}
+          value={settings.cardFlip.lastFlipWait}
+          min={1}
+          max={10}
+          onSave={(n) => window.bingo?.updateOptions({ cardLastFlipWait: n }).then(setSettings)}
+        />
+        <label style={{ padding: '6px 0' }}>
+          <input
+            type="checkbox"
+            checked={settings.cardFlip.noBingoSound}
+            onChange={(e) => window.bingo?.updateOptions({ cardNoBingoSound: e.target.checked }).then(setSettings)}
+          /> {strings.cardCheckSettings.noBingoSound}
+        </label>
       </section>
 
       <section className="panel">
