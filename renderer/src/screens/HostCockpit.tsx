@@ -12,6 +12,8 @@ import { webCatalogApi } from '../webCatalogStore';
 import TextPreferences from '../components/TextPreferences';
 import { strings } from '../strings';
 
+const BINGO_PREFS_STORAGE_KEY = 'musicbingo.hostBingoPrefs.v1';
+
 // Choices for the Timers & Volume controls. Call and break are in seconds.
 const CALL_OPTIONS = [
   { seconds: 30, label: '0:30' },
@@ -24,8 +26,71 @@ const CALL_OPTIONS = [
 const BREAK_OPTIONS = [0, 2, 4, 6, 8, 10];
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
+function loadSavedBingoPrefs() {
+  try {
+    const loadedPresets = BingoEngine.loadCustomPatternPresetsFromStorage();
+    const raw = window.localStorage.getItem(BINGO_PREFS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const validSizes = [3, 4, 5, 6];
+      const size = validSizes.includes(Number(parsed.gridSize)) ? Number(parsed.gridSize) : 5;
+      const validPatterns: WinningPattern[] = [
+        'horizontal',
+        'vertical',
+        'diagonal',
+        'double_line',
+        'cross',
+        'plus',
+        'corners',
+        'L',
+        'blackout',
+        'custom',
+      ];
+      const pat: WinningPattern = validPatterns.includes(parsed.pattern) ? parsed.pattern : 'horizontal';
+      const slot: 0 | 1 | 2 =
+        parsed.activePresetSlot === 1 || parsed.activePresetSlot === 2 ? parsed.activePresetSlot : 0;
+      const grid =
+        Array.isArray(parsed.customGrid) && parsed.customGrid.length === size
+          ? parsed.customGrid
+          : BingoEngine.createEmptyCustomGrid(size);
+      const name =
+        typeof parsed.presetName === 'string' && parsed.presetName.trim()
+          ? parsed.presetName
+          : loadedPresets[slot]?.name || `Custom ${slot + 1}`;
+
+      return {
+        gridSize: size,
+        pattern: pat,
+        customGrid: grid,
+        activePresetSlot: slot,
+        presetName: name,
+        savedPresets: loadedPresets,
+      };
+    }
+    return {
+      gridSize: 5,
+      pattern: 'horizontal' as WinningPattern,
+      customGrid: BingoEngine.createEmptyCustomGrid(5),
+      activePresetSlot: 0 as 0 | 1 | 2,
+      presetName: loadedPresets[0]?.name || 'Custom 1',
+      savedPresets: loadedPresets,
+    };
+  } catch {
+    return {
+      gridSize: 5,
+      pattern: 'horizontal' as WinningPattern,
+      customGrid: BingoEngine.createEmptyCustomGrid(5),
+      activePresetSlot: 0 as 0 | 1 | 2,
+      presetName: 'Custom 1',
+      savedPresets: BingoEngine.getCustomPatternPresets(),
+    };
+  }
+}
+
 // Host's laptop screen: the "cockpit" from the legacy walkthrough.
 export default function HostCockpit() {
+  const initialPrefs = useRef(loadSavedBingoPrefs()).current;
+
   // The engine plays catalog songs; trackLookup lets it find each song's file.
   const [catalogTracks, setCatalogTracks] = useState<Track[]>([]);
   const trackLookup = useRef(new Map<string, Track>());
@@ -50,17 +115,32 @@ export default function HostCockpit() {
   const called = songs.slice(0, 3);
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<'timers' | 'bingo'>('timers');
-  // Grid size & Pattern dialog state
-  const [gridSize, setGridSize] = useState<number>(5);
+  // Grid size & Pattern dialog state (persisted across sessions)
+  const [gridSize, setGridSize] = useState<number>(initialPrefs.gridSize);
   const [isPatternOpen, setIsPatternOpen] = useState(false);
   const [isTextPrefsOpen, setIsTextPrefsOpen] = useState(false);
-  const [pattern, setPattern] = useState<WinningPattern>('horizontal');
-  const [customGrid, setCustomGrid] = useState<boolean[][]>(() => BingoEngine.createEmptyCustomGrid(5));
-  const [activePresetSlot, setActivePresetSlot] = useState<0 | 1 | 2>(0);
-  const [presetName, setPresetName] = useState<string>('Custom 1');
-  const [savedPresets, setSavedPresets] = useState<Array<CustomPattern | null>>(() =>
-    BingoEngine.getCustomPatternPresets()
-  );
+  const [pattern, setPattern] = useState<WinningPattern>(initialPrefs.pattern);
+  const [customGrid, setCustomGrid] = useState<boolean[][]>(initialPrefs.customGrid);
+  const [activePresetSlot, setActivePresetSlot] = useState<0 | 1 | 2>(initialPrefs.activePresetSlot);
+  const [presetName, setPresetName] = useState<string>(initialPrefs.presetName);
+  const [savedPresets, setSavedPresets] = useState<Array<CustomPattern | null>>(initialPrefs.savedPresets);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        BINGO_PREFS_STORAGE_KEY,
+        JSON.stringify({
+          gridSize,
+          pattern,
+          customGrid,
+          activePresetSlot,
+          presetName,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [gridSize, pattern, customGrid, activePresetSlot, presetName]);
 
   const handleGridSizeChange = (newSize: number) => {
     setGridSize(newSize);
