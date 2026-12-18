@@ -1,20 +1,28 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { Track } from '../../host/index';
 import { mediaUrlFor } from '../../host/mediaUrl';
+import { attachFileToTrackSession, getSessionMediaUrl } from './sessionMediaUrls';
 
 interface TrackCropperModalProps {
   track: Track;
   onSave: (updatedTrack: Track) => void;
   onClose: () => void;
-  error?: string; // a message from the last save attempt, shown in the window
+  error?: string;
 }
 
-export const TrackCropperModal: React.FC<TrackCropperModalProps> = ({ track, onSave, onClose, error }) => {
+export const TrackCropperModal: React.FC<TrackCropperModalProps> = ({
+  track,
+  onSave,
+  onClose,
+  error,
+}) => {
   const [startTime, setStartTime] = useState<number>(track.startTime || 0);
   const [endTime, setEndTime] = useState<number>(track.endTime || track.duration || 30);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playError, setPlayError] = useState('');
-  // Latest crop times for the drag handlers, which are attached to window once per drag
+  const [localOverrideUrl, setLocalOverrideUrl] = useState<string>('');
+  const relinkInputRef = useRef<HTMLInputElement>(null);
+
   const startRef = useRef(startTime);
   const endRef = useRef(endTime);
   useEffect(() => {
@@ -26,50 +34,85 @@ export const TrackCropperModal: React.FC<TrackCropperModalProps> = ({ track, onS
   const trackBarRef = useRef<HTMLDivElement>(null);
   const isDraggingStart = useRef(false);
   const isDraggingEnd = useRef(false);
-  
-  // Track whether audio was playing before drag started so we can resume it on release
   const wasPlayingBeforeDrag = useRef(false);
 
   const isVideo = track.filePath.toLowerCase().endsWith('.mp4');
-  // A fresh import has a blob preview; a song loaded from the saved catalog plays through the host
-  const mediaSrc = track.previewUrl || mediaUrlFor(track.filePath);
+  const sessionUrl = getSessionMediaUrl(track);
+  const isElectronRuntime =
+    typeof window !== 'undefined' &&
+    Boolean((window as unknown as { catalogApi?: unknown }).catalogApi);
+
+  const mediaSrc =
+    localOverrideUrl ||
+    track.previewUrl ||
+    sessionUrl ||
+    (isElectronRuntime ? mediaUrlFor(track.filePath) : '');
 
   useEffect(() => {
-    console.log("Playing media from source:", mediaSrc);
+    setStartTime(track.startTime || 0);
+    setEndTime(track.endTime || track.duration || 30);
+    setLocalOverrideUrl('');
+    setIsPlaying(false);
+    setPlayError('');
+  }, [track]);
+
+  useEffect(() => {
+    if (!mediaSrc) {
+      setPlayError(
+        'No live audio/video source in this browser session. Click "Link File" below to pick it.'
+      );
+    } else {
+      setPlayError('');
+    }
   }, [mediaSrc]);
 
+  const handleRelinkFile = (file: File | undefined) => {
+    if (!file) return;
+    const url = attachFileToTrackSession(file, track);
+    setLocalOverrideUrl(url);
+    setPlayError('');
+  };
+
   const handleTimeUpdate = () => {
-    if (mediaRef.current) {
-      if (mediaRef.current.currentTime >= endTime) {
-        mediaRef.current.pause();
-        mediaRef.current.currentTime = startTime;
-        setIsPlaying(false);
-      }
+    if (!mediaRef.current) return;
+    if (mediaRef.current.currentTime >= endTime) {
+      mediaRef.current.pause();
+      mediaRef.current.currentTime = startTime;
+      setIsPlaying(false);
     }
   };
 
   const togglePlay = () => {
-    if (!mediaRef.current) return;
-    
+    const el = mediaRef.current;
+    if (!el) return;
+
     if (isPlaying) {
-      mediaRef.current.pause();
+      el.pause();
       setIsPlaying(false);
-    } else {
-      if (mediaRef.current.currentTime < startTime || mediaRef.current.currentTime >= endTime) {
-        mediaRef.current.currentTime = startTime;
-      }
-      
-      mediaRef.current.play()
-        .then(() => {
-          setIsPlaying(true);
-          setPlayError('');
-        })
-        .catch((err) => {
-          console.error("Browser playback blocked or failed:", err);
-          setIsPlaying(false);
-          setPlayError('Could not play this song. Check that its file is still in its folder.');
-        });
+      return;
     }
+
+    if (!mediaSrc) {
+      setPlayError(
+        'No live audio/video source in this browser session. Click "Link File" below to pick it.'
+      );
+      return;
+    }
+
+    if (el.currentTime < startTime || el.currentTime >= endTime) {
+      el.currentTime = startTime;
+    }
+
+    el.play()
+      .then(() => {
+        setIsPlaying(true);
+        setPlayError('');
+      })
+      .catch((err) => {
+        console.error('Playback failed:', err);
+        setIsPlaying(false);
+        setPlayError('Could not play this song. Check that its file is still in its folder.');
+      });
   };
 
   const handleMouseMove = (e: MouseEvent) => {
@@ -82,8 +125,7 @@ export const TrackCropperModal: React.FC<TrackCropperModalProps> = ({ track, onS
     if (isDraggingStart.current) {
       if (calculatedTime < endRef.current - 1) {
         setStartTime(calculatedTime);
-        // Sync media current time to the new start point while dragging
-        if (mediaRef.current) {
+        if (mediaRef.current && mediaSrc) {
           mediaRef.current.currentTime = calculatedTime;
         }
       }
@@ -96,10 +138,10 @@ export const TrackCropperModal: React.FC<TrackCropperModalProps> = ({ track, onS
 
   const handleMouseUp = () => {
     if ((isDraggingStart.current || isDraggingEnd.current) && mediaRef.current) {
-      // If it was playing before dragging, resume from the updated start point
-      if (wasPlayingBeforeDrag.current) {
+      if (wasPlayingBeforeDrag.current && mediaSrc) {
         mediaRef.current.currentTime = startRef.current;
-        mediaRef.current.play()
+        mediaRef.current
+          .play()
           .then(() => setIsPlaying(true))
           .catch(() => setIsPlaying(false));
       }
@@ -131,12 +173,15 @@ export const TrackCropperModal: React.FC<TrackCropperModalProps> = ({ track, onS
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  // Explain why Save is off, so the host knows what to fix
   const cropProblem =
-    startTime < 0 ? 'Start time cannot be negative.'
-    : endTime <= startTime ? 'End time must be after start time.'
-    : endTime > track.duration ? `End time cannot be past the song length (${track.duration}s).`
-    : '';
+    startTime < 0
+      ? 'Start time cannot be negative.'
+      : endTime <= startTime
+        ? 'End time must be after start time.'
+        : endTime > track.duration
+          ? `End time cannot be past the song length (${track.duration}s).`
+          : '';
+
   const messages = [error, cropProblem, playError].filter(Boolean) as string[];
 
   const startPercent = track.duration ? (startTime / track.duration) * 100 : 0;
@@ -145,31 +190,57 @@ export const TrackCropperModal: React.FC<TrackCropperModalProps> = ({ track, onS
   return (
     <div style={modalOverlayStyle}>
       <div style={modalContentStyle}>
-        <h3>Trim Track: {track.title}</h3>
-        
-        <div style={{ marginBottom: '12px', background: '#000', borderRadius: '6px', overflow: 'hidden' }}>
+        <h3 style={{ marginTop: 0, marginBottom: '12px', color: 'var(--text, #e5e7eb)' }}>
+          Trim Track: {track.title}
+        </h3>
+
+        <input
+          ref={relinkInputRef}
+          type="file"
+          accept="audio/*,video/*,.mp3,.mp4,.wav,.m4a"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            handleRelinkFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+
+        <div
+          style={{
+            marginBottom: '12px',
+            background: 'var(--bg, #0f1115)',
+            border: '1px solid var(--border, #2a2f3a)',
+            borderRadius: '8px',
+            overflow: 'hidden',
+          }}
+        >
           {isVideo ? (
             <video
               ref={mediaRef as React.RefObject<HTMLVideoElement>}
-              src={mediaSrc}
+              src={mediaSrc || undefined}
               preload="auto"
-              style={{ width: '100%', maxHeight: '200px' }}
+              style={{ width: '100%', maxHeight: '200px', display: 'block' }}
               onTimeUpdate={handleTimeUpdate}
-              onError={() => setPlayError('Could not load this song. Check that its file is still there.')}
+              onError={() => {
+                setIsPlaying(false);
+                setPlayError('Could not load this song. Click "Link File" below to select it.');
+              }}
             />
           ) : (
             <audio
               ref={mediaRef as React.RefObject<HTMLAudioElement>}
-              src={mediaSrc}
+              src={mediaSrc || undefined}
               preload="auto"
               onTimeUpdate={handleTimeUpdate}
-              onError={() => setPlayError('Could not load this song. Check that its file is still there.')}
+              onError={() => {
+                setIsPlaying(false);
+                setPlayError('Could not load this song. Click "Link File" below to select it.');
+              }}
             />
           )}
         </div>
 
-        {/* CapCut-Style Timeline Tape */}
-        <div style={{ margin: '20px 0' }}>
+        <div style={{ margin: '18px 0' }}>
           <div className="muted" style={{ marginBottom: '6px', fontSize: '12px' }}>
             Drag handle edges to crop clip duration ({formatTime(endTime - startTime)} selected)
           </div>
@@ -177,94 +248,141 @@ export const TrackCropperModal: React.FC<TrackCropperModalProps> = ({ track, onS
             ref={trackBarRef}
             style={{
               position: 'relative',
-              height: '48px',
-              backgroundColor: '#333',
-              borderRadius: '6px',
+              height: '44px',
+              backgroundColor: 'var(--bg, #0f1115)',
+              border: '1px solid var(--border, #2a2f3a)',
+              borderRadius: '8px',
               userSelect: 'none',
-              overflow: 'hidden'
+              overflow: 'hidden',
             }}
           >
             <div
               style={{
                 position: 'absolute',
                 left: `${startPercent}%`,
-                width: `${endPercent - startPercent}%`,
+                width: `${Math.max(0, endPercent - startPercent)}%`,
                 height: '100%',
-                background: 'linear-gradient(90deg, #ff9f00, #ff1a00)',
-                opacity: 0.85
+                background: 'var(--accent-2, #2563eb)',
+                opacity: 0.75,
               }}
             />
 
             <div
               onMouseDown={() => startDragging('start')}
+              title="Drag start time"
               style={{
                 position: 'absolute',
                 left: `calc(${startPercent}% - 6px)`,
                 width: '12px',
                 height: '100%',
-                backgroundColor: '#ffffff',
-                border: '2px solid #ff9f00',
+                backgroundColor: 'var(--accent, #22c55e)',
+                border: '1px solid var(--panel, #171a21)',
                 cursor: 'ew-resize',
                 zIndex: 2,
-                borderRadius: '4px 0 0 4px'
+                borderRadius: '6px 0 0 6px',
               }}
             />
 
             <div
               onMouseDown={() => startDragging('end')}
+              title="Drag end time"
               style={{
                 position: 'absolute',
                 left: `calc(${endPercent}% - 6px)`,
                 width: '12px',
                 height: '100%',
-                backgroundColor: '#ffffff',
-                border: '2px solid #ff1a00',
+                backgroundColor: 'var(--accent, #22c55e)',
+                border: '1px solid var(--panel, #171a21)',
                 cursor: 'ew-resize',
                 zIndex: 2,
-                borderRadius: '0 4px 4px 0'
+                borderRadius: '0 6px 6px 0',
               }}
             />
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'space-between', marginBottom: '16px' }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: '10px',
+            flexWrap: 'wrap',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            marginBottom: '16px',
+          }}
+        >
           <div>
-            <label style={{ fontSize: '12px', display: 'block' }}>Start Time (s)</label>
+            <label
+              className="muted"
+              style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}
+            >
+              Start Time (s)
+            </label>
             <input
               type="number"
               min={0}
-              max={endTime - 1}
+              max={Math.max(0, endTime - 1)}
               value={startTime}
               onChange={(e) => setStartTime(Number(e.target.value))}
-              style={{ width: '80px', padding: '4px' }}
+              style={numberInputStyle}
             />
           </div>
-          <button className="btn" onClick={togglePlay}>
-            {isPlaying ? 'Pause Preview' : 'Play Preview'}
-          </button>
+
+          <div style={{ display: 'flex', gap: '6px' }}>
+            <button className="btn" type="button" onClick={togglePlay}>
+              {isPlaying ? 'Pause Preview' : 'Play Preview'}
+            </button>
+            {!mediaSrc && (
+              <button
+                className="btn green"
+                type="button"
+                onClick={() => relinkInputRef.current?.click()}
+              >
+                Link File
+              </button>
+            )}
+          </div>
+
           <div>
-            <label style={{ fontSize: '12px', display: 'block' }}>End Time (s)</label>
+            <label
+              className="muted"
+              style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}
+            >
+              End Time (s)
+            </label>
             <input
               type="number"
               min={startTime + 1}
               max={track.duration}
               value={endTime}
               onChange={(e) => setEndTime(Number(e.target.value))}
-              style={{ width: '80px', padding: '4px' }}
+              style={numberInputStyle}
             />
           </div>
         </div>
 
         {messages.map((text) => (
-          <div key={text} style={{ color: '#b45309', fontSize: '13px', marginBottom: '8px' }}>{text}</div>
+          <div key={text} style={{ color: '#f59e0b', fontSize: '13px', marginBottom: '8px' }}>
+            {text}
+          </div>
         ))}
 
         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn" type="button" onClick={onClose}>
+            Cancel
+          </button>
           <button
             className="btn green"
+            type="button"
             disabled={Boolean(cropProblem)}
-            onClick={() => onSave({ ...track, startTime, endTime })}
+            onClick={() =>
+              onSave({
+                ...track,
+                startTime,
+                endTime,
+                previewUrl: mediaSrc || track.previewUrl,
+              })
+            }
           >
             Save Crop
           </button>
@@ -280,17 +398,29 @@ const modalOverlayStyle: React.CSSProperties = {
   left: 0,
   right: 0,
   bottom: 0,
-  backgroundColor: 'rgba(0,0,0,0.6)',
+  backgroundColor: 'rgba(0, 0, 0, 0.65)',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  zIndex: 1000
+  zIndex: 1000,
 };
 
 const modalContentStyle: React.CSSProperties = {
-  background: '#ffffff',
+  background: 'var(--panel, #171a21)',
+  color: 'var(--text, #e5e7eb)',
+  border: '1px solid var(--border, #2a2f3a)',
   padding: '20px',
-  borderRadius: '8px',
+  borderRadius: '10px',
   width: '460px',
-  maxWidth: '90%'
+  maxWidth: '90%',
+  boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
+};
+
+const numberInputStyle: React.CSSProperties = {
+  width: '84px',
+  padding: '6px 8px',
+  borderRadius: '6px',
+  border: '1px solid var(--border, #2a2f3a)',
+  background: 'var(--bg, #0f1115)',
+  color: 'var(--text, #e5e7eb)',
 };
