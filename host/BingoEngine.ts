@@ -6,6 +6,7 @@ export type WinningPattern =
   | 'double_line' // Any 2 completed lines (Double Bingo)
   | 'corners'     // 4 corners
   | 'L'           // L shape
+  | 'T'           // T shape
   | 'blackout'    // Full card
   | 'plus'        // + sign in the middle
   | 'cross'       // X sign (both diagonals)
@@ -197,17 +198,21 @@ export class BingoEngine {
 
     // Checks which pattern was chosen
     switch (pattern) {
-      case 'vertical': // Vertical pattern
+      case 'vertical': // Vertical pattern (middle column)
         for (let r = 0; r < size; r++) grid[r][Math.floor(size / 2)] = true;
         break;
-      case 'L': // L pattern
+      case 'L': // L pattern (left column + bottom row)
         for (let r = 0; r < size; r++) grid[r][0] = true;
         for (let c = 0; c < size; c++) grid[size - 1][c] = true;
         break;
-      case 'custom': // Custom pattern chosen by host
-        if (customGrid && customGrid.length === size) return customGrid;
+      case 'T': // T pattern (top row + center column)
+        for (let c = 0; c < size; c++) grid[0][c] = true;
+        for (let r = 0; r < size; r++) grid[r][Math.floor(size / 2)] = true;
         break;
-      case 'horizontal': // Horizontal pattern
+      case 'custom': // Custom pattern chosen by host
+        if (customGrid && customGrid.length === size) return customGrid.map(r => [...r]);
+        break;
+      case 'horizontal': // Horizontal pattern (middle row)
         for (let c = 0; c < size; c++) grid[Math.floor(size / 2)][c] = true;
         break;
       case 'diagonal': // Top-left to bottom-right diagonal (\) for single mask preview
@@ -334,7 +339,7 @@ export class BingoEngine {
       return { isWin, winningPattern: 'diagonal' };
     }
 
-    // For fixed shape patterns (corners, L, blackout, plus, cross, custom)
+    // For fixed shape patterns (T, corners, L, blackout, plus, cross, custom)
     const mask = this.generatePatternMask(selectedPattern as WinningPattern, size, customMask);
     const isWin = this.validateBingo(evaluatedGrid, mask, freeSpace);
     return { isWin, winningPattern: selectedPattern };
