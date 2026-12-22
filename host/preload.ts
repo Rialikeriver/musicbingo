@@ -5,6 +5,13 @@ contextBridge.exposeInMainWorld('bingo', {
   sendToAudience: (text: string) => ipcRenderer.send('audience-text', text),
   onAudienceText: (callback: (text: string) => void) =>
     ipcRenderer.on('audience-text', (_event, text: string) => callback(text)),
+  // Host window -> TV window: tell the TV which screen to show
+  setTvMode: (mode: string) => ipcRenderer.send('tv:mode', mode),
+  onTvMode: (callback: (mode: string) => void) => {
+    const listener = (_event: unknown, mode: string) => callback(mode);
+    ipcRenderer.on('tv:mode', listener);
+    return () => { ipcRenderer.removeListener('tv:mode', listener); };
+  },
   getSettings: () => ipcRenderer.invoke('settings:get'),
   chooseFile: (key: string) => ipcRenderer.invoke('settings:chooseFile', key),
   addBanners: () => ipcRenderer.invoke('settings:addBanners'),

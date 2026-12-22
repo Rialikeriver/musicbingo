@@ -6,6 +6,8 @@ declare global {
     bingo?: {
       sendToAudience: (text: string) => void;
       onAudienceText: (callback: (text: string) => void) => void;
+      setTvMode: (mode: 'break' | 'song' | 'check' | 'win' | 'lose') => void;
+      onTvMode: (callback: (mode: 'break' | 'song' | 'check' | 'win' | 'lose') => void) => () => void;
       getSettings: () => Promise<ControlPanelSettings>;
       chooseFile: (key: MediaSettingKey) => Promise<ControlPanelSettings>;
       addBanners: () => Promise<ControlPanelSettings>;

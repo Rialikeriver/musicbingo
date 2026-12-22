@@ -117,6 +117,11 @@ ipcMain.on('audience-text', (_event, text: string) => {
   audienceWin?.webContents.send('audience-text', text);
 });
 
+// When the host window picks a TV screen (break, song, check, win, lose), pass it to the audience window
+ipcMain.on('tv:mode', (_event, mode: string) => {
+  audienceWin?.webContents.send('tv:mode', mode);
+});
+
 // When a screen asks for the settings, read them from the settings file
 ipcMain.handle('settings:get', () => loadSettings());
 
