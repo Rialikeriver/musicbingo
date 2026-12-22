@@ -36,6 +36,11 @@ export default function AudienceScreen() {
     };
   }, []);
 
+    // When the host window says which screen to show, switch to it
+  useEffect(() => {
+    return window.bingo?.onTvMode(setMode);
+  }, []);
+  
   const logo = settings?.branding.venueLogo ?? null;
   const banners = settings?.branding.sponsorBanners ?? [];
   const seconds = settings?.branding.bannerIntervalSeconds ?? 10;

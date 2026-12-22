@@ -706,9 +706,14 @@ export default function HostCockpit() {
     setSelected(null);
     setBingoStatus('');
     setPlaybackNotice('');
+    setBingoStatus('');
+    setPlaybackNotice('');
+
+    window.bingo?.setTvMode('break');
   };
 
   const handleHaveBingo = () => {
+    window.bingo?.setTvMode('win');
     const activePatLabel = pattern === 'custom' ? presetName : pattern;
     triggerCuePlayback(
       `Bingo verified! (${activePatLabel})`,
@@ -718,12 +723,18 @@ export default function HostCockpit() {
   };
 
   const handleNoBingo = () => {
+    window.bingo?.setTvMode('lose');
     triggerCuePlayback(
       'No Bingo!',
       cues.loser,
       'No Bingo! — click "Winner / No Bingo Media" at the top to attach an MP3 or MP4.'
     );
   };
+
+    // Keep the TV in step with playback: a song on the TV while a song plays, the break screen otherwise
+  useEffect(() => {
+    window.bingo?.setTvMode(playbackState === 'playing' ? 'song' : 'break');
+  }, [playbackState]);
 
   return (
     <div className="host">
