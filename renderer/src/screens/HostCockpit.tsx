@@ -157,6 +157,8 @@ export default function HostCockpit() {
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const loopTimerRef = useRef<number | null>(null);
+  // Which bingo result ('win' or 'lose') the TV is showing, so the playback effect does not replace it with the break screen
+  const tvResultRef = useRef<'win' | 'lose' | null>(null);
   const queueRef = useRef<string[]>([]);
   const queueIndexRef = useRef<number>(-1);
   const calledIdsRef = useRef<string[]>([]);
@@ -706,13 +708,13 @@ export default function HostCockpit() {
     setSelected(null);
     setBingoStatus('');
     setPlaybackNotice('');
-    setBingoStatus('');
-    setPlaybackNotice('');
 
+    tvResultRef.current = null;
     window.bingo?.setTvMode('break');
   };
 
   const handleHaveBingo = () => {
+    tvResultRef.current = 'win';
     window.bingo?.setTvMode('win');
     const activePatLabel = pattern === 'custom' ? presetName : pattern;
     triggerCuePlayback(
@@ -723,6 +725,7 @@ export default function HostCockpit() {
   };
 
   const handleNoBingo = () => {
+    tvResultRef.current = 'lose';
     window.bingo?.setTvMode('lose');
     triggerCuePlayback(
       'No Bingo!',
@@ -731,9 +734,15 @@ export default function HostCockpit() {
     );
   };
 
-    // Keep the TV in step with playback: a song on the TV while a song plays, the break screen otherwise
+    // Keep the TV in step with playback: a song on the TV while a song plays, the break screen otherwise.
+  // A bingo result (win or no bingo) stays on the TV until the next song starts or the game is reset.
   useEffect(() => {
-    window.bingo?.setTvMode(playbackState === 'playing' ? 'song' : 'break');
+    if (playbackState === 'playing') {
+      tvResultRef.current = null;
+      window.bingo?.setTvMode('song');
+    } else if (!tvResultRef.current) {
+      window.bingo?.setTvMode('break');
+    }
   }, [playbackState]);
 
   return (
